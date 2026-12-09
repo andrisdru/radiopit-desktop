@@ -123,8 +123,8 @@ in Core, injected at startup → Linux port = new Platform project + system FFmp
   start with Windows, single instance, Velopack installer.
 
 **Phase 6 — Verification & report**
-- Run the full test matrix (below), then write `DOCS-FINDINGS.md` and (with your OK)
-  turn findings into issues/PR on radiopit-client-docs, plus a PR adding this client to the README.
+- Run the full test matrix (below), then (with your OK) turn findings
+  into fixes on radiopit-client-docs, plus a PR adding this client to the README.
 
 ## 5. Testing strategy
 
@@ -156,5 +156,5 @@ in Core, injected at startup → Linux port = new Platform project + system FFmp
 - `PING` before `DEVICE_HELLO` — answered with `registered:false`?
 - `kind` only allows `web|android|headless` — is a desktop app with UI still "headless"?
 - UrlGuard vs FFmpeg following redirects itself: we pre-resolve redirects and hand FFmpeg the
-  final URL; residual risk noted in DOCS-FINDINGS.md.
-- `icy-meta` `bitrate`: README shows a string, API returns a number (see DOCS-FINDINGS.md).
+  final URL (residual risk accepted).
+- `icy-meta` `bitrate`: README shows a string, API returns a number (fixed in the docs).

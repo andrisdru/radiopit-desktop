@@ -249,7 +249,7 @@ public class PlaybackTests
         Assert.False(string.IsNullOrEmpty(title), "no title after 4 polls");
     }
 
-    [Fact] // docs ch. 5 say bitrate is "a string" — the API sends a number (DOCS-FINDINGS #1)
+    [Fact] // the API sends bitrate as a number (docs ch. 5, corrected)
     public async Task Icy_meta_bitrate_is_a_number()
     {
         using var c = Client(withKey: false);
