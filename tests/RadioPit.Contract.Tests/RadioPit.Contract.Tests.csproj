@@ -12,4 +12,6 @@
     <ProjectReference Include="..\..\src\RadioPit.Core\RadioPit.Core.csproj" />
   </ItemGroup>
   <ItemGroup><Using Include="Xunit" /></ItemGroup>
+  <!-- All tests share one live account: run them one at a time (see xunit.runner.json). -->
+  <ItemGroup><Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
 </Project>

@@ -235,12 +235,33 @@ public class PlaybackTests
         foreach (var k in new[] { "title", "stationName", "bitrate", "format" }) Assert.True(o.ContainsKey(k), $"missing {k}");
     }
 
-    [Fact] // known server-side issue — see DOCS-FINDINGS.md #1. Documents current behaviour.
-    public async Task Icy_meta_for_readme_example_url_has_a_title()
+    [Fact] // "The server starts watching a stream on its first request, so the first answer is often all null"
+    public async Task Icy_meta_has_a_title_once_the_server_watches_the_stream()
     {
         using var c = Client(withKey: false);
-        var j = await Json(await c.GetAsync("api/icy-meta?url=" + Uri.EscapeDataString("https://stream.radioparadise.com/mp3-192")));
-        Assert.False(string.IsNullOrEmpty(j["title"]?.GetValue<string>()), "README example returns title:null (DOCS-FINDINGS #1)");
+        var url = "api/icy-meta?url=" + Uri.EscapeDataString("https://stream.radioparadise.com/mp3-192");
+        string? title = null;
+        for (var i = 0; i < 4 && string.IsNullOrEmpty(title); i++)
+        {
+            if (i > 0) await Task.Delay(3000);
+            title = (await Json(await c.GetAsync(url)))["title"]?.GetValue<string>();
+        }
+        Assert.False(string.IsNullOrEmpty(title), "no title after 4 polls");
+    }
+
+    [Fact] // docs ch. 5 say bitrate is "a string" — the API sends a number (DOCS-FINDINGS #1)
+    public async Task Icy_meta_bitrate_is_a_number()
+    {
+        using var c = Client(withKey: false);
+        var url = "api/icy-meta?url=" + Uri.EscapeDataString("https://stream.radioparadise.com/mp3-192");
+        JsonNode? br = null;
+        for (var i = 0; i < 4 && br is null; i++)
+        {
+            if (i > 0) await Task.Delay(3000);
+            br = (await Json(await c.GetAsync(url)))["bitrate"];
+        }
+        Assert.NotNull(br);
+        Assert.Equal(System.Text.Json.JsonValueKind.Number, br!.GetValueKind());
     }
 
     [Fact] // "https://radiopit.fm/proxy?url= — stream relay"
