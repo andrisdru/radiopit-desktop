@@ -1,0 +1,83 @@
+using System.Text.Json;
+using RadioPit.Core.Remote;
+
+namespace RadioPit.Core.Settings;
+
+/// <summary>Local, per-machine preferences. The key is NOT stored here (see IKeyStore).</summary>
+public sealed class AppSettings
+{
+    public string DeviceId { get; set; } = RemoteValidation.NewDeviceId();
+    public string? UserId { get; set; }
+    public string? LastStationId { get; set; }
+    public int Volume { get; set; } = 80;
+    public bool BitPerfect { get; set; }
+    public string? OutputDeviceId { get; set; }
+    public bool EqOn { get; set; }
+    public double[] EqGains { get; set; } = new double[10];
+    public bool AllowRemoteControl { get; set; } = true;
+    public bool CoverArt { get; set; } = true;
+    public bool CloseToTray { get; set; } = true;
+    public bool MinimizeToTray { get; set; }
+    public bool StartMinimized { get; set; }
+    public bool StartWithWindows { get; set; }
+    public bool ReportStreamInfo { get; set; } = true;
+    public string Theme { get; set; } = "system"; // system | dark | light
+    public bool ShowVisualizer { get; set; } = true;
+    public HashSet<string> ProxyStations { get; set; } = [];
+    public List<string> RecentStations { get; set; } = [];
+    public double WindowWidth { get; set; } = 1180;
+    public double WindowHeight { get; set; } = 760;
+
+    public void PushRecent(string stationId)
+    {
+        RecentStations.Remove(stationId);
+        RecentStations.Insert(0, stationId);
+        if (RecentStations.Count > 8) RecentStations.RemoveRange(8, RecentStations.Count - 8);
+    }
+}
+
+public sealed class SettingsStore(string path)
+{
+    readonly object _gate = new();
+    public string Path { get; } = path;
+
+    public AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(Path))
+            {
+                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path), Json.Options);
+                if (s is not null)
+                {
+                    if (!RemoteValidation.IsDeviceId(s.DeviceId)) s.DeviceId = RemoteValidation.NewDeviceId();
+                    if (s.EqGains is not { Length: 10 }) s.EqGains = new double[10];
+                    return s;
+                }
+            }
+        }
+        catch { /* corrupt file → defaults */ }
+        var fresh = new AppSettings();
+        Save(fresh);
+        return fresh;
+    }
+
+    public void Save(AppSettings s)
+    {
+        lock (_gate)
+        {
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
+            var tmp = Path + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(s, new JsonSerializerOptions(Json.Options) { WriteIndented = true }));
+            File.Move(tmp, Path, overwrite: true);
+        }
+    }
+}
+
+/// <summary>Where the account key lives — platform specific (DPAPI on Windows, libsecret/0600 on Linux).</summary>
+public interface IKeyStore
+{
+    string? Load();
+    void Save(string key);
+    void Delete();
+}

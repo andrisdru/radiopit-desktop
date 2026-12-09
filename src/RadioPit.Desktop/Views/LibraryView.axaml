@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels" xmlns:c="using:RadioPit.Desktop.Controls"
+             x:Class="RadioPit.Desktop.Views.LibraryView" x:DataType="vm:LibraryViewModel">
+  <DockPanel Margin="32,28,20,0">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,12,18">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="h1" Text="{Binding Heading}" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Classes="muted" Text="{Binding Subheading}"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Panel Width="220">
+          <TextBox Classes="search" Text="{Binding Filter}" Watermark="Filter stations"/>
+          <PathIcon Data="{StaticResource IcSearch}" Width="15" Height="15" HorizontalAlignment="Left" Margin="13,0,0,0" Foreground="{DynamicResource RpFaint}" IsHitTestVisible="False"/>
+        </Panel>
+        <Button Classes="soft" ToolTip.Tip="Import a shared playlist" Command="{Binding ImportSharedCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcImport}" Width="15" Height="15"/><TextBlock Text="Import"/></StackPanel>
+        </Button>
+        <Button Classes="accent" Command="{Binding AddStationCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcPlus}" Width="15" Height="15" Foreground="White"/><TextBlock Text="Add station" Foreground="White"/></StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <ScrollViewer>
+      <StackPanel Margin="0,0,0,24">
+        <!-- empty states -->
+        <StackPanel IsVisible="{Binding HasNoStationsAtAll}" HorizontalAlignment="Center" Margin="0,80,0,0" Spacing="12" MaxWidth="420">
+          <PathIcon Data="{StaticResource IcRadio}" Width="48" Height="48" Foreground="{DynamicResource RpFaint}"/>
+          <TextBlock Classes="h2" Text="Your library is empty" HorizontalAlignment="Center"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center" Text="Find stations in Discover, paste a stream address, or import a playlist someone shared with you."/>
+        </StackPanel>
+        <TextBlock IsVisible="{Binding IsEmpty}" Classes="muted" Margin="0,40,0,0" HorizontalAlignment="Center" Text="No stations here."/>
+
+        <ItemsControl ItemsSource="{Binding Groups}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:StationGroupViewModel">
+              <StackPanel Margin="0,0,0,18">
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,12" IsVisible="{Binding Title, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Classes="h2" Text="{Binding Title}"/>
+                  <TextBlock Classes="faint" Text="{Binding CountText}" VerticalAlignment="Bottom" Margin="0,0,0,2"/>
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding Stations}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StationItemViewModel">
+                      <Button Classes="tile" Classes.current="{Binding IsCurrent}" Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Name}">
+                        <Button.ContextMenu>
+                          <ContextMenu>
+                            <MenuItem Header="Play" Command="{Binding PlayCommand}"/>
+                            <MenuItem Header="Edit…" Command="{Binding EditCommand}"/>
+                            <MenuItem Header="Move left" Command="{Binding MoveUpCommand}"/>
+                            <MenuItem Header="Move right" Command="{Binding MoveDownCommand}"/>
+                            <MenuItem Header="Copy stream address" Command="{Binding CopyUrlCommand}"/>
+                            <Separator/>
+                            <MenuItem Header="Delete…" Command="{Binding DeleteCommand}"/>
+                          </ContextMenu>
+                        </Button.ContextMenu>
+                        <StackPanel Spacing="10">
+                          <Panel Height="150">
+                            <Border CornerRadius="12" ClipToBounds="True" Background="{StaticResource RpAccent}">
+                              <Panel>
+                                <TextBlock Text="{Binding Initial}" FontSize="58" FontWeight="Bold" Foreground="#D0FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Background="White" IsVisible="{Binding #logo.HasImage}"/>
+                                <c:RemoteImage x:Name="logo" Url="{Binding IconUrl}" Stretch="Uniform" Margin="16"/>
+                              </Panel>
+                            </Border>
+                            <Border CornerRadius="12" Background="#99140E24" IsVisible="{Binding IsPlaying}">
+                              <Border Width="46" Height="46" CornerRadius="23" Background="{StaticResource RpAccent}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <PathIcon Data="{StaticResource IcNote}" Foreground="White" Width="20" Height="20"/>
+                              </Border>
+                            </Border>
+                            <Border CornerRadius="12" Background="#99140E24" IsVisible="{Binding IsConnecting}">
+                              <ProgressBar IsIndeterminate="True" Width="70" VerticalAlignment="Center"/>
+                            </Border>
+                          </Panel>
+                          <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <TextBlock Text="{Binding Detail}" Classes="muted small" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                          </StackPanel>
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

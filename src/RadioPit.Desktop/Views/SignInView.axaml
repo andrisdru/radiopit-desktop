@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels"
+             x:Class="RadioPit.Desktop.Views.SignInView" x:DataType="vm:SignInViewModel">
+  <Panel>
+    <!-- soft glow background -->
+    <Ellipse Width="700" Height="700" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-250,-300,0,0" Opacity="0.35">
+      <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#7C3AED" Offset="0"/><GradientStop Color="#007C3AED" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+    </Ellipse>
+    <Ellipse Width="700" Height="700" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-250,-300" Opacity="0.3">
+      <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#F97316" Offset="0"/><GradientStop Color="#00F97316" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+    </Ellipse>
+
+    <Border Classes="card" Width="460" Padding="36" HorizontalAlignment="Center" VerticalAlignment="Center" BoxShadow="0 20 60 0 #40000000">
+      <StackPanel Spacing="18">
+        <Image Source="/Assets/icon-256.png" Width="72" Height="72" HorizontalAlignment="Center"/>
+        <StackPanel Spacing="6">
+          <TextBlock Text="Welcome to RadioPit" Classes="h1" FontSize="26" HorizontalAlignment="Center"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                     Text="Your stations and playlists, in sync with the web player, the Android app and every other device."/>
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Text="Your RadioPit key" Classes="h3"/>
+          <TextBox Text="{Binding Key}" Watermark="00000000-0000-0000-0000-000000000000" PasswordChar="•" RevealPassword="False" FontFamily="Consolas,monospace">
+            <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SignInCommand}"/></TextBox.KeyBindings>
+          </TextBox>
+          <TextBlock Classes="faint small" TextWrapping="Wrap" Text="Find it in the web player under ⋮ → Your Key, or in the Android app's settings."/>
+        </StackPanel>
+        <TextBlock Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{StaticResource RpDanger}" TextWrapping="Wrap"/>
+        <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding SignInCommand}" IsEnabled="{Binding !IsBusy}" Padding="0,11">
+          <Panel>
+            <TextBlock Text="Sign in" Foreground="White" IsVisible="{Binding !IsBusy}"/>
+            <TextBlock Text="Checking…" Foreground="White" IsVisible="{Binding IsBusy}"/>
+          </Panel>
+        </Button>
+        <Separator Margin="0,4"/>
+        <StackPanel Spacing="8">
+          <TextBlock Classes="muted small" HorizontalAlignment="Center" Text="New to RadioPit?"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
+            <Button Classes="soft" Content="Open radiopit.fm" Command="{Binding OpenWebCommand}"/>
+            <Button Classes="soft" Content="Create a new account" Command="{Binding CreateAccountCommand}" IsEnabled="{Binding !IsBusy}"/>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Panel>
+</UserControl>

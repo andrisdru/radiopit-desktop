@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels" xmlns:c="using:RadioPit.Desktop.Controls"
+             x:Class="RadioPit.Desktop.Views.HistoryView" x:DataType="vm:HistoryViewModel">
+  <DockPanel Margin="32,28,20,0">
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,12,18">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="h1" Text="Recently heard"/>
+        <TextBlock Classes="muted" Text="Songs from the last 7 days, shared with your other devices."/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <TextBlock Text="Save history" Classes="muted" VerticalAlignment="Center"/>
+        <ToggleSwitch IsChecked="{Binding SaveHistory}" ToolTip.Tip="Stored on your account; applies to all your devices"/>
+        <Button Classes="soft" Command="{Binding RefreshCommand}"><PathIcon Data="{StaticResource IcRefresh}" Width="15" Height="15"/></Button>
+        <Button Classes="soft" Content="Clear…" Command="{Binding ClearCommand}"/>
+      </StackPanel>
+    </Grid>
+    <Panel>
+      <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Margin="0,80,0,0" Spacing="10">
+        <PathIcon Data="{StaticResource IcHistory}" Width="44" Height="44" Foreground="{DynamicResource RpFaint}"/>
+        <TextBlock Classes="h2" Text="Nothing here yet" HorizontalAlignment="Center"/>
+        <TextBlock Classes="muted" Text="Songs you hear on any device show up here." HorizontalAlignment="Center"/>
+      </StackPanel>
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,12,24">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:HistoryItemViewModel">
+              <Border Classes="row">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                  <Border Width="48" Height="48" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource RpSurface2}">
+                    <Panel>
+                      <PathIcon Data="{StaticResource IcNote}" Foreground="{DynamicResource RpFaint}"/>
+                      <c:RemoteImage Url="{Binding ArtUrl}" DecodeWidth="96"/>
+                    </Panel>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{Binding Song}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Artist}" Classes="muted small" TextTrimming="CharacterEllipsis" IsVisible="{Binding Artist, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Margin="12,0" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <TextBlock Text="{Binding Station}" Classes="muted small" HorizontalAlignment="Right" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding When}" Classes="faint small" HorizontalAlignment="Right"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                    <Button Classes="ghost round" Command="{Binding CopyCommand}" ToolTip.Tip="Copy title"><PathIcon Data="{StaticResource IcCopy}" Width="15" Height="15"/></Button>
+                    <Button Classes="ghost round" Command="{Binding PlayCommand}" IsEnabled="{Binding CanPlay}" ToolTip.Tip="Play this station"><PathIcon Data="{StaticResource IcPlay}"/></Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>

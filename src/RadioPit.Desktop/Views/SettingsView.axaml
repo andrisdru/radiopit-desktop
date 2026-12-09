@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels"
+             x:Class="RadioPit.Desktop.Views.SettingsView" x:DataType="vm:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="Grid.setting"><Setter Property="Margin" Value="0,8"/></Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="32,28,32,32" Spacing="18" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="Settings"/>
+
+      <!-- Account -->
+      <Border Classes="card" Padding="22">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Account"/>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Your key is your account — whoever has it can read and change your library. It is stored encrypted for your Windows user only."/>
+          <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,4,0,0">
+            <Border Classes="chip" Padding="12,8"><TextBlock Text="{Binding MaskedKey}" FontFamily="Consolas,monospace" TextTrimming="CharacterEllipsis"/></Border>
+            <Button Grid.Column="1" Classes="ghost round" Margin="8,0,0,0" Command="{Binding ToggleRevealCommand}" ToolTip.Tip="Show / hide"><PathIcon Data="{StaticResource IcEye}"/></Button>
+            <Button Grid.Column="2" Classes="soft" Margin="4,0,0,0" Command="{Binding CopyKeyCommand}">Copy key</Button>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding M3uLink, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel>
+              <TextBlock Text="M3U playlist link" Classes="h3"/>
+              <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Play all your stations in VLC, foobar2000, Kodi or mpv. Anyone with this link can see your station list."/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="soft" VerticalAlignment="Center" Command="{Binding CopyM3uCommand}">Copy link</Button>
+          </Grid>
+          <Button Classes="soft" HorizontalAlignment="Left" Foreground="{StaticResource RpDanger}" Command="{Binding SignOutCommand}">Sign out…</Button>
+        </StackPanel>
+      </Border>
+
+      <!-- Audio -->
+      <Border Classes="card" Padding="22">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="Audio"/>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel><TextBlock Text="Output device" Classes="h3"/><TextBlock Classes="muted small" Text="Where RadioPit plays on this PC."/></StackPanel>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Outputs}" SelectedItem="{Binding Output}" MinWidth="260" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="Bit-perfect output" Classes="h3"/><Border Classes="badge"><TextBlock Text="HI-FI"/></Border></StackPanel>
+              <TextBlock Classes="muted small" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left"
+                         Text="Opens the device exclusively at the stream's own sample rate and bit depth. Samples reach your DAC untouched: no Windows mixer, resampling, volume or EQ. Other apps can't play sound meanwhile; set the volume on your amplifier or DAC."/>
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding BitPerfect}" VerticalAlignment="Center"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- EQ -->
+      <Border Classes="card" Padding="22" IsEnabled="{Binding !BitPerfect}">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Classes="h2" Text="Equalizer"/>
+              <TextBlock Classes="muted small" Text="10 bands, ±12 dB. Not available in bit-perfect mode."/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="ghost" Content="Reset" Command="{Binding ResetEqCommand}" Margin="0,0,8,0"/>
+            <ToggleSwitch Grid.Column="2" IsChecked="{Binding EqOn}"/>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding EqBands}" IsEnabled="{Binding EqOn}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:EqBandViewModel">
+                <StackPanel Spacing="4" HorizontalAlignment="Center">
+                  <TextBlock Text="{Binding GainText}" Classes="faint small" HorizontalAlignment="Center"/>
+                  <Slider Orientation="Vertical" Height="150" Minimum="-12" Maximum="12" Value="{Binding Gain}" TickFrequency="1" IsSnapToTickEnabled="True" HorizontalAlignment="Center"/>
+                  <TextBlock Text="{Binding Label}" Classes="muted small" HorizontalAlignment="Center"/>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Window & tray -->
+      <Border Classes="card" Padding="22">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h2" Text="Window &amp; tray" Margin="0,0,0,6"/>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Keep playing in the tray when the window is closed" Classes="h3"/><TextBlock Classes="muted small" Text="Quit from the tray icon's menu."/></StackPanel><ToggleSwitch Grid.Column="1" IsChecked="{Binding CloseToTray}"/></Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><TextBlock Text="Hide to the tray when minimised" Classes="h3" VerticalAlignment="Center"/><ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTray}"/></Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><TextBlock Text="Start with Windows" Classes="h3" VerticalAlignment="Center"/><ToggleSwitch Grid.Column="1" IsChecked="{Binding StartWithWindows}"/></Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><TextBlock Text="Start hidden in the tray" Classes="h3" VerticalAlignment="Center"/><ToggleSwitch Grid.Column="1" IsChecked="{Binding StartMinimized}"/></Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <TextBlock Text="Theme" Classes="h3" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" MinWidth="140"/>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><TextBlock Text="Show the visualizer" Classes="h3" VerticalAlignment="Center"/><ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowVisualizer}"/></Grid>
+        </StackPanel>
+      </Border>
+
+      <!-- Privacy -->
+      <Border Classes="card" Padding="22">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h2" Text="Privacy" Margin="0,0,0,6"/>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Save listening history" Classes="h3"/><TextBlock Classes="muted small" Text="Account-wide: your other devices follow this setting too."/></StackPanel><ToggleSwitch Grid.Column="1" IsChecked="{Binding SaveHistory}"/></Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Look up cover art" Classes="h3"/><TextBlock Classes="muted small" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" Text="Sends the current song title to Apple's iTunes Search to find album art."/></StackPanel><ToggleSwitch Grid.Column="1" IsChecked="{Binding CoverArt}"/></Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto"><StackPanel><TextBlock Text="Report stream quality" Classes="h3"/><TextBlock Classes="muted small" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left" Text="Tells RadioPit the codec and bitrate of stations you play, so your other apps can show it."/></StackPanel><ToggleSwitch Grid.Column="1" IsChecked="{Binding ReportStreamInfo}"/></Grid>
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Margin="0,8,0,0"
+                     Text="Radio stations see your IP address when you listen, like with any radio player. RadioPit's own data handling is described in its privacy policy."/>
+          <Button Classes="ghost" HorizontalAlignment="Left" Padding="0,6"
+                  Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}" CommandParameter="https://radiopit.fm/privacy/">
+            <TextBlock Text="RadioPit privacy policy" Foreground="{StaticResource RpAccentSolid}"/>
+          </Button>
+        </StackPanel>
+      </Border>
+
+      <!-- About -->
+      <Border Classes="card" Padding="22">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="About"/>
+          <TextBlock Text="{Binding VersionText}" Classes="muted small"/>
+          <TextBlock Classes="muted small"><Run Text="This PC appears to your other devices as "/><Run Text="{Binding DeviceName}" FontWeight="SemiBold"/></TextBlock>
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+            <Button Classes="soft" Content="Client docs" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}" CommandParameter="https://github.com/andrisdru/radiopit-client-docs"/>
+            <Button Classes="soft" Content="radiopit.fm" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}" CommandParameter="https://radiopit.fm"/>
+            <Button Classes="soft" Content="Open log folder" Command="{Binding OpenLogsCommand}"/>
+            <Button Classes="soft" Content="Licences" Command="{Binding OpenLicensesCommand}"/>
+          </StackPanel>
+          <TextBlock Classes="faint small" TextWrapping="Wrap" Margin="0,6,0,0"
+                     Text="RadioPit Desktop is free software under the GNU GPL v3.0 and comes with ABSOLUTELY NO WARRANTY. It includes FFmpeg (GPL-3.0) and other open-source components — see Licences."/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

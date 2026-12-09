@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels"
+             xmlns:v="using:RadioPit.Desktop.Views"
+             x:Class="RadioPit.Desktop.Views.DevicesView" x:DataType="vm:DevicesViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="32,28,32,24" Spacing="18" MaxWidth="900" HorizontalAlignment="Left">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="h1" Text="Playing on…"/>
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="Control your other RadioPit players from here, or let them control this PC."/>
+      </StackPanel>
+
+      <Border Classes="card" Padding="20">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Text="🖥" FontSize="28" VerticalAlignment="Center"/>
+          <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding ThisDeviceName}" Classes="h3"/>
+            <TextBlock Classes="muted small" TextWrapping="Wrap" Text="This PC. When allowed, your phone or the web player can start, stop and change stations here."/>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+            <TextBlock Text="Allow remote control" Classes="muted" VerticalAlignment="Center"/>
+            <ToggleSwitch IsChecked="{Binding AllowRemoteControl}"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <TextBlock Classes="caps" Text="YOUR OTHER DEVICES"/>
+      <TextBlock IsVisible="{Binding !RemoteAvailable}" Classes="muted" TextWrapping="Wrap" Text="Remote control is available once live sync is connected."/>
+      <Border Classes="card" Padding="24" IsVisible="{Binding IsEmpty}">
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="No other players are online right now. Open RadioPit in a browser or on your phone with the same key and it will appear here."/>
+      </Border>
+      <ItemsControl ItemsSource="{Binding Devices}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:RemoteDeviceViewModel">
+            <Border Classes="card" Padding="18" Margin="0,0,0,10" BorderBrush="{Binding IsTarget, Converter={x:Static v:Conv3.TargetBorder}}">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Text="{Binding KindGlyph}" FontSize="26" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Margin="14,0" Spacing="3" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="{Binding Name}" Classes="h3"/>
+                    <Border Classes="badge" IsVisible="{Binding IsBitPerfect}"><TextBlock Text="BIT-PERFECT"/></Border>
+                  </StackPanel>
+                  <TextBlock Classes="muted small" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Classes="faint small" Text="{Binding Output}" IsVisible="{Binding Output, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding CanPlay}">
+                  <TextBlock Text="{Binding Volume, StringFormat='{}{0}%'}" Classes="faint small" VerticalAlignment="Center"/>
+                  <Button Classes="ghost round" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play / stop">
+                    <Panel>
+                      <PathIcon Data="{StaticResource IcPlay}" IsVisible="{Binding !IsPlaying}"/>
+                      <PathIcon Data="{StaticResource IcStop}" IsVisible="{Binding IsPlaying}"/>
+                    </Panel>
+                  </Button>
+                  <Button Classes="soft" Command="{Binding ControlCommand}">
+                    <Panel>
+                      <TextBlock Text="Control from here" IsVisible="{Binding !IsTarget}"/>
+                      <TextBlock Text="Stop controlling" IsVisible="{Binding IsTarget}"/>
+                    </Panel>
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

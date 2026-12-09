@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels"
+             x:Class="RadioPit.Desktop.Views.DialogView" x:DataType="vm:DialogViewModel">
+  <Border Classes="card" Width="480" Padding="26" BoxShadow="0 24 70 0 #60000000">
+    <StackPanel Spacing="14">
+      <TextBlock Classes="h2" FontSize="20" Text="{Binding Title}" TextWrapping="Wrap"/>
+      <TextBlock Classes="muted" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      <ContentControl Content="{Binding}">
+        <ContentControl.DataTemplates>
+          <DataTemplate DataType="vm:ConfirmDialogViewModel">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,8,0,0">
+              <Button Classes="soft" Content="{Binding CancelText}" Command="{Binding CancelCommand}"/>
+              <Button Classes="accent" Classes.danger="{Binding IsDanger}" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
+            </StackPanel>
+          </DataTemplate>
+          <DataTemplate DataType="vm:PromptDialogViewModel">
+            <StackPanel Spacing="14">
+              <TextBox Text="{Binding Text}" Watermark="{Binding Watermark}" x:Name="input"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="soft" Content="Cancel" Command="{Binding CancelCommand}"/>
+                <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+          <DataTemplate DataType="vm:StationDialogViewModel">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Name" Classes="h3"/>
+              <TextBox Text="{Binding Name}" Watermark="Station name"/>
+              <TextBlock Text="Stream address" Classes="h3"/>
+              <TextBox Text="{Binding Url}" Watermark="https://… (MP3, AAC, Ogg, FLAC, HLS .m3u8, .pls or .m3u)"/>
+              <TextBlock Text="Logo address (optional)" Classes="h3"/>
+              <TextBox Text="{Binding IconUrl}" Watermark="https://…/logo.png"/>
+              <TextBlock Text="Playlist" Classes="h3"/>
+              <ComboBox ItemsSource="{Binding Playlists}" SelectedItem="{Binding Playlist}" HorizontalAlignment="Stretch"/>
+              <TextBlock Text="{Binding Error}" Foreground="{StaticResource RpDanger}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+                <Button Classes="soft" Content="Cancel" Command="{Binding CancelCommand}"/>
+                <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+          <DataTemplate DataType="vm:KeyDialogViewModel">
+            <StackPanel Spacing="14">
+              <SelectableTextBlock Text="{Binding Key}" FontFamily="Consolas,monospace" FontSize="16" Padding="12" Background="{DynamicResource RpSurface2}"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Classes="soft" Content="Copy key" Click="CopyKey"/>
+                <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}"/>
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ContentControl.DataTemplates>
+      </ContentControl>
+    </StackPanel>
+  </Border>
+</UserControl>

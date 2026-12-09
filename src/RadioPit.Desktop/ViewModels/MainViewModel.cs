@@ -1,0 +1,210 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using RadioPit.Core;
+using RadioPit.Core.Library;
+using RadioPit.Core.Models;
+using RadioPit.Core.Sync;
+using RadioPit.Desktop.Services;
+
+namespace RadioPit.Desktop.ViewModels;
+
+public sealed partial class MainViewModel : ViewModelBase
+{
+    public AppHost Host { get; }
+    public LibraryViewModel Library { get; }
+    public PlayerViewModel Player { get; }
+    public DiscoverViewModel Discover { get; }
+    public HistoryViewModel History { get; }
+    public DevicesViewModel Devices { get; }
+    public SettingsViewModel Settings { get; }
+    public SignInViewModel SignIn { get; }
+    public ObservableCollection<PlaylistItemViewModel> Playlists { get; } = [];
+
+    [ObservableProperty] private bool _isStarting = true;
+    [ObservableProperty] private bool _isSignedIn;
+    [ObservableProperty] private Page _page = Page.Library;
+    [ObservableProperty] private ViewModelBase? _pageViewModel;
+    [ObservableProperty] private DialogViewModel? _dialog;
+    [ObservableProperty] private string? _toast;
+    [ObservableProperty] private bool _showNowPlaying;
+    [ObservableProperty] private string _connectionText = "Offline";
+    [ObservableProperty] private bool _isConnected;
+    [ObservableProperty] private string _selectedPlaylistKey = "*";
+    public bool ShowSignIn => !IsSignedIn && !IsStarting;
+    partial void OnIsSignedInChanged(bool value) => OnPropertyChanged(nameof(ShowSignIn));
+    partial void OnIsStartingChanged(bool value) => OnPropertyChanged(nameof(ShowSignIn));
+
+    /// <summary>Set by the view: clipboard + launcher live on the TopLevel.</summary>
+    public Func<string, Task>? SetClipboard { get; set; }
+    public Func<Uri, Task>? OpenUri { get; set; }
+
+    public MainViewModel(AppHost host)
+    {
+        Host = host;
+        Library = new LibraryViewModel(this);
+        Player = new PlayerViewModel(this);
+        Discover = new DiscoverViewModel(this);
+        History = new HistoryViewModel(this);
+        Devices = new DevicesViewModel(this);
+        Settings = new SettingsViewModel(this);
+        SignIn = new SignInViewModel(this);
+        PageViewModel = Library;
+
+        host.Library.Changed += s => Ui.Post(() => { RebuildPlaylists(s); Library.Rebuild(s); Player.Refresh(); });
+        host.Library.RefreshFailed += e => Log.Warn("library refresh: " + e.Message);
+        host.Socket.StatusChanged += s => Ui.Post(() => UpdateConnection(s));
+        host.Toast += m => Ui.Post(() => ShowToast(m));
+    }
+
+    public async Task InitializeAsync()
+    {
+        try
+        {
+            var r = await Host.TryResumeAsync();
+            IsSignedIn = r != false;
+            if (r is null) ShowToast("You're offline — RadioPit will reconnect automatically.");
+        }
+        catch (Exception e) { Log.Error("init", e); }
+        finally { IsStarting = false; }
+    }
+
+    void UpdateConnection(SocketStatus s)
+    {
+        IsConnected = s == SocketStatus.Connected;
+        ConnectionText = s switch
+        {
+            SocketStatus.Connected => "Live sync on",
+            SocketStatus.Connecting => "Connecting…",
+            SocketStatus.AuthFailed => "Key not accepted",
+            _ => "Offline — retrying",
+        };
+    }
+
+    partial void OnPageChanged(Page value)
+    {
+        ShowNowPlaying = false;
+        PageViewModel = value switch
+        {
+            Page.Discover => Discover,
+            Page.History => History,
+            Page.Devices => Devices,
+            Page.Settings => Settings,
+            _ => Library,
+        };
+        if (value == Page.Discover) _ = Discover.EnsureLoadedAsync();
+        if (value == Page.History) _ = History.RefreshAsync();
+        if (value == Page.Settings) Settings.Reload();
+    }
+
+    [RelayCommand] void Navigate(Page p) { Page = p; }
+    [RelayCommand] void ToggleNowPlaying() => ShowNowPlaying = !ShowNowPlaying;
+
+    public void SelectPlaylist(string key)
+    {
+        SelectedPlaylistKey = key;
+        foreach (var p in Playlists) p.IsSelected = p.Key == key;
+        Page = Page.Library;
+        Library.Rebuild(Host.Library.Current);
+    }
+
+    void RebuildPlaylists(LibrarySnapshot s)
+    {
+        Playlists.Clear();
+        Playlists.Add(new PlaylistItemViewModel(this, null, s.Stations.Count, isAll: true));
+        foreach (var g in s.Groups())
+            Playlists.Add(new PlaylistItemViewModel(this, g.Playlist, g.Stations.Count));
+        if (Playlists.All(p => p.Key != SelectedPlaylistKey)) SelectedPlaylistKey = "*";
+        foreach (var p in Playlists) p.IsSelected = p.Key == SelectedPlaylistKey;
+    }
+
+    public Task PlayStationAsync(Station s) => Player.PlayAsync(s);
+
+    public async Task OnSignedInAsync()
+    {
+        IsSignedIn = true;
+        Page = Page.Library;
+        SelectPlaylist("*");
+        await Task.CompletedTask;
+    }
+
+    public async Task SignOutAsync()
+    {
+        await Host.SignOutAsync();
+        Playlists.Clear();
+        Library.Rebuild(LibrarySnapshot.Empty);
+        Devices.Clear();
+        Player.Refresh();
+        IsSignedIn = false;
+    }
+
+    // ---------------------------------------------------- toasts & dialogs
+
+    CancellationTokenSource? _toastCts;
+    public void ShowToast(string message)
+    {
+        Toast = message;
+        _toastCts?.Cancel();
+        var cts = _toastCts = new CancellationTokenSource();
+        _ = Task.Delay(4500, cts.Token).ContinueWith(t => { if (!t.IsCanceled) Ui.Post(() => Toast = null); }, TaskScheduler.Default);
+    }
+
+    [RelayCommand] void DismissToast() => Toast = null;
+
+    public async Task<bool> ConfirmAsync(string title, string message, string confirm, bool danger = false)
+    {
+        var d = new ConfirmDialogViewModel { Title = title, Message = message, ConfirmText = confirm, IsDanger = danger };
+        Dialog = d;
+        try { return await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
+    }
+
+    public async Task<string?> PromptAsync(string title, string? message, string confirm, string initial = "", string? watermark = null)
+    {
+        var d = new PromptDialogViewModel { Title = title, Message = message, ConfirmText = confirm, Text = initial, Watermark = watermark };
+        Dialog = d;
+        try { return await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
+    }
+
+    public async Task<StationEdit?> EditStationAsync(string title, string confirm, Station? s, string? playlistId)
+    {
+        var choices = new List<PlaylistChoice> { new(null, PlaylistGroup.UncategorizedName) };
+        choices.AddRange(Host.Library.Current.Playlists.OrderBy(p => p.Order).Select(p => new PlaylistChoice(p.Id, p.Name)));
+        var d = new StationDialogViewModel
+        {
+            Title = title, ConfirmText = confirm, Playlists = choices,
+            Name = s?.Name ?? "", Url = s?.Url ?? "", IconUrl = s?.IconUrl ?? "",
+        };
+        d.Playlist = choices.FirstOrDefault(c => c.Id == (s?.PlaylistId ?? playlistId)) ?? choices[0];
+        Dialog = d;
+        try { return await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
+    }
+
+    public async Task ShowKeyAsync(string key, string title, string message)
+    {
+        var d = new KeyDialogViewModel { Title = title, Message = message, Key = key, ConfirmText = "I've saved it", ShowCancel = false };
+        Dialog = d;
+        try { await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
+    }
+
+    public async Task CopyAsync(string text, string toast)
+    {
+        if (SetClipboard is null) return;
+        await SetClipboard(text);
+        ShowToast(toast);
+    }
+
+    [RelayCommand]
+    public async Task OpenLinkAsync(string url)
+    {
+        if (OpenUri is not null && Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "https" or "http") await OpenUri(u);
+    }
+
+    /// <summary>Runs an API action, turning failures into a friendly toast.</summary>
+    public async Task<bool> TryAsync(Func<Task> action, string what)
+    {
+        try { await action(); return true; }
+        catch (Core.Api.RadioPitApiException e) when (e.IsUnauthorized) { ShowToast("Your key is no longer accepted. Please sign in again."); return false; }
+        catch (Core.Api.RadioPitApiException e) { Log.Warn($"{what}: {e.Message}"); ShowToast($"Couldn't {what}: {e.Error ?? e.Status.ToString()}"); return false; }
+        catch (Exception e) { Log.Warn($"{what}: {e.Message}"); ShowToast($"Couldn't {what}. Check your connection."); return false; }
+    }
+}

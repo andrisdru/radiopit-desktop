@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+.playwright-mcp/
+*.log
+artifacts/

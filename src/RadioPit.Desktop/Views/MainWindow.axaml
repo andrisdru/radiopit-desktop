@@ -1,0 +1,133 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RadioPit.Desktop.ViewModels"
+        xmlns:v="using:RadioPit.Desktop.Views"
+        xmlns:c="using:RadioPit.Desktop.Controls"
+        x:Class="RadioPit.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="RadioPit" Icon="/Assets/app.ico"
+        Width="1180" Height="760" MinWidth="880" MinHeight="580"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource RpBackground}">
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:LibraryViewModel"><v:LibraryView/></DataTemplate>
+    <DataTemplate DataType="vm:DiscoverViewModel"><v:DiscoverView/></DataTemplate>
+    <DataTemplate DataType="vm:HistoryViewModel"><v:HistoryView/></DataTemplate>
+    <DataTemplate DataType="vm:DevicesViewModel"><v:DevicesView/></DataTemplate>
+    <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView/></DataTemplate>
+    <DataTemplate DataType="vm:DialogViewModel"><v:DialogView/></DataTemplate>
+  </Window.DataTemplates>
+
+  <Panel>
+    <!-- Splash while restoring the session -->
+    <StackPanel IsVisible="{Binding IsStarting}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+      <Image Source="/Assets/icon-256.png" Width="88" Height="88"/>
+      <ProgressBar IsIndeterminate="True" Width="160"/>
+    </StackPanel>
+
+    <!-- Sign in -->
+    <Panel IsVisible="{Binding ShowSignIn}">
+      <v:SignInView DataContext="{Binding SignIn}"/>
+    </Panel>
+
+    <!-- Shell -->
+    <Grid RowDefinitions="*,Auto" ColumnDefinitions="248,*" IsVisible="{Binding IsSignedIn}">
+      <!-- Sidebar -->
+      <Border Grid.Row="0" Background="{DynamicResource RpSidebar}" BorderBrush="{DynamicResource RpBorder}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="14,18,14,12">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="6,0,0,22">
+            <Image Source="/Assets/icon-64.png" Width="32" Height="32"/>
+            <TextBlock Text="RadioPit" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" LetterSpacing="-0.3"/>
+          </StackPanel>
+
+          <StackPanel DockPanel.Dock="Top" Spacing="2">
+            <Button Classes="nav" Classes.selected="{Binding Page, Converter={x:Static v:Conv.PageIs}, ConverterParameter=Library}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.Library}">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource IcRadio}"/><TextBlock Text="Library"/></StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.selected="{Binding Page, Converter={x:Static v:Conv.PageIs}, ConverterParameter=Discover}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.Discover}">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource IcCompass}"/><TextBlock Text="Discover"/></StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.selected="{Binding Page, Converter={x:Static v:Conv.PageIs}, ConverterParameter=History}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.History}">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource IcHistory}"/><TextBlock Text="Recently heard"/></StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.selected="{Binding Page, Converter={x:Static v:Conv.PageIs}, ConverterParameter=Devices}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.Devices}">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource IcCast}"/><TextBlock Text="Playing on…"/></StackPanel>
+            </Button>
+            <Button Classes="nav" Classes.selected="{Binding Page, Converter={x:Static v:Conv.PageIs}, ConverterParameter=Settings}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static vm:Page.Settings}">
+              <StackPanel Orientation="Horizontal" Spacing="12"><PathIcon Data="{StaticResource IcTune}"/><TextBlock Text="Settings"/></StackPanel>
+            </Button>
+          </StackPanel>
+
+          <!-- connection status -->
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="8,10,0,0">
+            <Ellipse Width="8" Height="8" Fill="{Binding IsConnected, Converter={x:Static v:Conv.ConnectedBrush}}"/>
+            <TextBlock Text="{Binding ConnectionText}" Classes="faint small"/>
+          </StackPanel>
+
+          <DockPanel Margin="0,26,0,0">
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,0,0,6">
+              <TextBlock Text="PLAYLISTS" Classes="caps" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Classes="ghost" Padding="4" ToolTip.Tip="New playlist" Command="{Binding Library.NewPlaylistCommand}">
+                <PathIcon Data="{StaticResource IcPlus}" Width="14" Height="14"/>
+              </Button>
+            </Grid>
+            <ScrollViewer>
+              <ItemsControl ItemsSource="{Binding Playlists}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PlaylistItemViewModel">
+                    <Button Classes="nav" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" Padding="12,7" HorizontalContentAlignment="Stretch">
+                      <Button.ContextMenu>
+                        <ContextMenu IsVisible="{Binding IsEditable}">
+                          <MenuItem Header="Rename…" Command="{Binding RenameCommand}"/>
+                          <MenuItem Header="{Binding IsPublic, Converter={x:Static v:Conv.ShareHeader}}" Command="{Binding ToggleShareCommand}"/>
+                          <MenuItem Header="Copy share link" Command="{Binding CopyShareLinkCommand}"/>
+                          <Separator/>
+                          <MenuItem Header="Move up" Command="{Binding MoveUpCommand}"/>
+                          <MenuItem Header="Move down" Command="{Binding MoveDownCommand}"/>
+                          <Separator/>
+                          <MenuItem Header="Delete playlist…" Command="{Binding DeleteCommand}"/>
+                        </ContextMenu>
+                      </Button.ContextMenu>
+                      <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="150"/>
+                          <PathIcon Data="{StaticResource IcShare}" Width="11" Height="11" IsVisible="{Binding IsPublic}" Foreground="{StaticResource RpPink}" ToolTip.Tip="Shared publicly"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding Count}" Classes="faint small" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </DockPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Page -->
+      <ContentControl Grid.Column="1" Content="{Binding PageViewModel}"/>
+
+      <!-- Now playing (full view) -->
+      <v:NowPlayingView Grid.Column="1" DataContext="{Binding Player}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowNowPlaying}"/>
+
+      <!-- Player bar -->
+      <v:PlayerBar Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Player}"/>
+    </Grid>
+
+    <!-- Toast -->
+    <Border IsVisible="{Binding Toast, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+            Margin="0,0,0,116" Background="{DynamicResource RpSurface2}" BorderBrush="{DynamicResource RpBorder}" BorderThickness="1"
+            CornerRadius="22" Padding="18,10,8,10" BoxShadow="0 8 30 0 #50000000">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <TextBlock Text="{Binding Toast}" VerticalAlignment="Center" MaxWidth="560" TextWrapping="Wrap"/>
+        <Button Classes="ghost" Padding="4" Command="{Binding DismissToastCommand}"><PathIcon Data="{StaticResource IcClose}" Width="12" Height="12"/></Button>
+      </StackPanel>
+    </Border>
+
+    <!-- Dialog -->
+    <Border IsVisible="{Binding Dialog, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource RpOverlay}">
+      <ContentControl Content="{Binding Dialog}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    </Border>
+  </Panel>
+</Window>
