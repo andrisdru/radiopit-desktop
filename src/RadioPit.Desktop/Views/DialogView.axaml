@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:RadioPit.Desktop.ViewModels"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels" xmlns:c="using:RadioPit.Desktop.Controls"
              x:Class="RadioPit.Desktop.Views.DialogView" x:DataType="vm:DialogViewModel">
   <Border Classes="card" Width="480" Padding="26" BoxShadow="0 24 70 0 #60000000">
     <StackPanel Spacing="14">
@@ -29,7 +29,20 @@
               <TextBlock Text="Stream address" Classes="h3"/>
               <TextBox Text="{Binding Url}" Watermark="https://… (MP3, AAC, Ogg, FLAC, HLS .m3u8, .pls or .m3u)"/>
               <TextBlock Text="Logo address (optional)" Classes="h3"/>
-              <TextBox Text="{Binding IconUrl}" Watermark="https://…/logo.png"/>
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Border Width="36" Height="36" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource RpSurface2}" Margin="0,0,8,0">
+                  <Panel>
+                    <PathIcon Data="{StaticResource IcRadio}" Width="16" Height="16" Foreground="{DynamicResource RpFaint}"/>
+                    <Border Background="White" IsVisible="{Binding #logo.HasImage}"/>
+                    <c:RemoteImage x:Name="logo" Url="{Binding IconPreview}" Stretch="Uniform"/>
+                  </Panel>
+                </Border>
+                <TextBox Grid.Column="1" Text="{Binding IconUrl}" Watermark="https://…/logo.png" VerticalAlignment="Center"/>
+                <Button Grid.Column="2" Classes="soft" Margin="8,0,0,0" Command="{Binding FindLogoCommand}" IsEnabled="{Binding !IsFindingLogo}" VerticalAlignment="Center"
+                        ToolTip.Tip="Look the station up in the radio-browser directory">
+                  <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcSearch}" Width="13" Height="13"/><TextBlock Text="Find logo"/></StackPanel>
+                </Button>
+              </Grid>
               <TextBlock Text="Playlist" Classes="h3"/>
               <ComboBox ItemsSource="{Binding Playlists}" SelectedItem="{Binding Playlist}" HorizontalAlignment="Stretch"/>
               <TextBlock Text="{Binding Error}" Foreground="{StaticResource RpDanger}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap"/>
@@ -46,6 +59,21 @@
                 <Button Classes="soft" Content="Copy key" Click="CopyKey"/>
                 <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}"/>
               </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+          <DataTemplate DataType="vm:ShortcutsDialogViewModel">
+            <StackPanel Spacing="14">
+              <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:Shortcut">
+                    <Grid ColumnDefinitions="130,*" Margin="0,4">
+                      <Border Classes="chip" HorizontalAlignment="Left" Padding="8,3"><TextBlock Text="{Binding Keys}" FontFamily="Consolas,monospace" FontSize="12"/></Border>
+                      <TextBlock Grid.Column="1" Text="{Binding Action}" VerticalAlignment="Center"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="accent" HorizontalAlignment="Right" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
             </StackPanel>
           </DataTemplate>
         </ContentControl.DataTemplates>

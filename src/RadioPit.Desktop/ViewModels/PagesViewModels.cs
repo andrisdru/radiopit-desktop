@@ -318,6 +318,16 @@ public sealed partial class RemoteDeviceViewModel(DevicesViewModel owner, Device
     [RelayCommand] void Control() => owner.Control(this);
 }
 
+public sealed partial class CastDeviceViewModel(DevicesViewModel owner, Services.CastDevice device) : ViewModelBase
+{
+    public Services.CastDevice Device { get; } = device;
+    public string Name => Device.Name;
+    public string Subtitle => Device.Model is { Length: > 0 } m ? $"Chromecast · {m}" : "Chromecast";
+    [ObservableProperty] private bool _isActive;
+    [ObservableProperty] private bool _isBusy;
+    [RelayCommand] Task CastAsync() => owner.CastTo(this);
+}
+
 public sealed partial class DevicesViewModel : ViewModelBase
 {
     readonly MainViewModel _main;
@@ -335,9 +345,54 @@ public sealed partial class DevicesViewModel : ViewModelBase
         main.Host.Socket.DevicesChanged += list => Ui.Post(() => Update(list));
         main.Host.Socket.RemoteStateChanged += st => Ui.Post(() => OnState(st));
         main.Host.Socket.StatusChanged += s => Ui.Post(() => RemoteAvailable = main.Host.Socket.RemoteAvailable);
+        main.Player.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(PlayerViewModel.IsCasting)) UpdateCastState(); };
     }
 
     public string? StationName(string? id) => _main.Host.Library.Current.FindStation(id)?.Name;
+
+    // ---------------------------------------------------------------- Chromecast
+
+    public ObservableCollection<CastDeviceViewModel> CastDevices { get; } = [];
+    [ObservableProperty] private bool _isFindingCast;
+    [ObservableProperty] private bool _castSearched;
+    public bool NoCastDevices => CastSearched && !IsFindingCast && CastDevices.Count == 0;
+    public bool IsCasting => _main.Player.IsCasting;
+    public string? CastingTo => _main.Player.IsCasting ? _main.Host.Cast.Device?.Name : null;
+    partial void OnIsFindingCastChanged(bool value) => OnPropertyChanged(nameof(NoCastDevices));
+
+    [RelayCommand]
+    public async Task FindCastDevicesAsync()
+    {
+        if (IsFindingCast) return;
+        IsFindingCast = true;
+        try
+        {
+            var found = await Services.CastService.DiscoverAsync(TimeSpan.FromSeconds(4));
+            CastDevices.Clear();
+            foreach (var d in found) CastDevices.Add(new CastDeviceViewModel(this, d));
+            UpdateCastState();
+        }
+        finally { IsFindingCast = false; CastSearched = true; OnPropertyChanged(nameof(NoCastDevices)); }
+    }
+
+    public async Task CastTo(CastDeviceViewModel d)
+    {
+        if (d.IsActive) { await _main.Player.EndCastAsync(resumeHere: true); }
+        else
+        {
+            foreach (var x in Devices) x.IsTarget = false;
+            d.IsBusy = true;
+            try { await _main.Player.StartCastAsync(d.Device); } finally { d.IsBusy = false; }
+        }
+        UpdateCastState();
+    }
+
+    public void UpdateCastState()
+    {
+        var id = _main.Player.IsCasting ? _main.Host.Cast.Device?.Id : null;
+        foreach (var c in CastDevices) c.IsActive = c.Device.Id == id;
+        OnPropertyChanged(nameof(IsCasting)); OnPropertyChanged(nameof(CastingTo));
+    }
 
     void Update(IReadOnlyList<DeviceInfo> list)
     {
@@ -401,6 +456,9 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public ObservableCollection<AudioOutputDevice> Outputs { get; } = [];
     public List<EqBandViewModel> EqBands { get; }
     public string[] Themes { get; } = ["System", "Dark", "Light"];
+    public string[] EqPresets { get; } = [.. GraphicEqualizer.Presets.Select(p => p.Key), "Custom"];
+    [ObservableProperty] private string _eqPreset = "Flat";
+    bool _applyingPreset;
 
     [ObservableProperty] private AudioOutputDevice? _output;
     [ObservableProperty] private bool _bitPerfect;
@@ -442,6 +500,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         StartWithWindows = Autostart.IsEnabled();
         Theme = s.Theme switch { "dark" => "Dark", "light" => "Light", _ => "System" };
         for (var i = 0; i < 10; i++) EqBands[i].Gain = s.EqGains[i];
+        EqPreset = GraphicEqualizer.MatchPreset(s.EqGains) ?? "Custom";
         SaveHistory = _main.Host.History.SaveHistory;
         KeyRevealed = false;
         OnPropertyChanged(nameof(MaskedKey)); OnPropertyChanged(nameof(M3uLink));
@@ -457,9 +516,25 @@ public sealed partial class SettingsViewModel : ViewModelBase
     }
     partial void OnBitPerfectChanged(bool value) { if (!_loading) _ = _main.Host.Player.SetBitPerfectAsync(value); }
     partial void OnEqOnChanged(bool value) { if (!_loading) ApplyEq(); }
-    public void OnEqChanged(int i, double v) { if (_loading) return; ApplyEq(); }
+    public void OnEqChanged(int i, double v)
+    {
+        if (_loading || _applyingPreset) return;
+        ApplyEq();
+        var match = GraphicEqualizer.MatchPreset(EqBands.Select(b => Math.Round(b.Gain)).ToArray()) ?? "Custom";
+        if (match != EqPreset) { _applyingPreset = true; EqPreset = match; _applyingPreset = false; }
+    }
     void ApplyEq() => _main.Host.Player.SetEqualizer(EqOn, EqBands.Select(b => Math.Round(b.Gain)).ToArray(), persist: true);
-    [RelayCommand] void ResetEq() { foreach (var b in EqBands) b.Gain = 0; }
+    [RelayCommand] void ResetEq() => EqPreset = "Flat";
+    partial void OnEqPresetChanged(string value)
+    {
+        if (_loading || _applyingPreset) return;
+        var p = GraphicEqualizer.Presets.FirstOrDefault(x => x.Key == value).Value;
+        if (p is null) return; // "Custom": keep the sliders
+        _applyingPreset = true;
+        for (var i = 0; i < 10; i++) EqBands[i].Gain = p[i];
+        _applyingPreset = false;
+        if (!EqOn && value != "Flat") EqOn = true; else ApplyEq();
+    }
 
     partial void OnCoverArtChanged(bool value) { _main.Host.Settings.CoverArt = value; _main.Host.History.CoverArtEnabled = value; Save(); }
     partial void OnCloseToTrayChanged(bool value) { _main.Host.Settings.CloseToTray = value; Save(); }
@@ -473,11 +548,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         try { Autostart.Set(value, Environment.ProcessPath!); }
         catch (Exception e) { Log.Warn("autostart: " + e.Message); _main.ShowToast("Couldn't change the startup setting."); }
     }
-    partial void OnThemeChanged(string value)
-    {
-        _main.Host.Settings.Theme = value.ToLowerInvariant(); Save();
-        App.ApplyTheme(_main.Host.Settings.Theme);
-    }
+    partial void OnThemeChanged(string value) { if (!_loading) _main.SetTheme(value.ToLowerInvariant()); }
     partial void OnSaveHistoryChanged(bool value)
     {
         if (_loading) return;

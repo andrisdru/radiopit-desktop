@@ -33,6 +33,38 @@ public sealed class DirectoryClient(HttpClient apiHttp)
     public Task<List<DirectoryStation>> ByUrlAsync(string url, CancellationToken ct = default) =>
         Get<List<DirectoryStation>>($"json/stations/byurl?url={Uri.EscapeDataString(url)}", ct);
 
+    /// <summary>
+    /// A logo for a station: the directory entry with the same stream address, else one with the same
+    /// name. Only http(s) links; https preferred. Null when nothing fits.
+    /// </summary>
+    public async Task<string?> FindLogoAsync(string streamUrl, string? name, CancellationToken ct = default)
+    {
+        static string? Pick(IEnumerable<DirectoryStation> list) => list
+            .Select(d => d.Favicon?.Trim())
+            .Where(f => Security.UrlGuard.TryParse(f, out _))
+            .OrderByDescending(f => f!.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault();
+
+        if (Security.UrlGuard.TryParse(streamUrl, out var u))
+        {
+            // The directory often lists the same stream under the other scheme.
+            var other = new UriBuilder(u) { Scheme = u.Scheme == "https" ? "http" : "https", Port = u.IsDefaultPort ? -1 : u.Port }.Uri;
+            foreach (var candidate in new[] { u, other })
+            {
+                var byUrl = await ByUrlAsync(candidate.ToString(), ct).ConfigureAwait(false);
+                if (Pick(byUrl) is { } f) return f;
+            }
+        }
+        if (!string.IsNullOrWhiteSpace(name) && name.Trim().Length >= 3)
+        {
+            var n = name.Trim();
+            var byName = await SearchAsync(new Query(Name: n, Limit: 30), ct).ConfigureAwait(false);
+            if (Pick(byName.Where(d => string.Equals(d.Name.Trim(), n, StringComparison.OrdinalIgnoreCase))) is { } exact) return exact;
+            if (Pick(byName.Where(d => d.Name.Trim().StartsWith(n, StringComparison.OrdinalIgnoreCase))) is { } prefix) return prefix;
+        }
+        return null;
+    }
+
     /// <summary>tags / countries / languages — cached for a day (docs ch. 7 "Please").</summary>
     public async Task<List<DirectoryFacet>> FacetAsync(string kind, int limit = 300, CancellationToken ct = default)
     {

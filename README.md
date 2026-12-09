@@ -8,7 +8,11 @@ to write a real client. C# / .NET 11, Avalonia 12 (Linux later), FFmpeg + WASAPI
 - Discover (radio-browser directory) with genre/country/lossless filters
 - **Bit-perfect** output: WASAPI exclusive at the stream's own rate and bit depth, no volume/EQ/resampling;
   a BIT-PERFECT badge only when the path really is bit-perfect
-- Remote control both ways ("Playing on…"), history with cover art, 10-band EQ, visualizer
+- Remote control both ways ("Playing on…"), history with cover art
+- Chromecast output (Default Media Receiver; http streams go through RadioPit's https proxy)
+- 10-band EQ with the web player's bands and presets; visualizer (bars, mirror, line, circle) and full screen
+- Light / dark theme, shared with the web player through the account settings
+- Sleep timer, keyboard shortcuts (press `?` or F1), station logo lookup, M3U export
 - Tray: close/minimise to tray, tray menu, start with Windows, media keys (SMTC)
 
 See [PLAN.md](PLAN.md) for the design and [DOCS-FINDINGS.md](DOCS-FINDINGS.md) for what we found

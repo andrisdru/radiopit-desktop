@@ -34,7 +34,8 @@ public sealed partial class LibraryViewModel(MainViewModel main) : ViewModelBase
 
         var key = main.SelectedPlaylistKey;
         var f = Filter.Trim();
-        bool Match(Station st) => f.Length == 0 || st.Name.Contains(f, StringComparison.OrdinalIgnoreCase);
+        bool Match(Station st) => f.Length == 0 || st.Name.Contains(f, StringComparison.OrdinalIgnoreCase)
+            || st.Url.Contains(f, StringComparison.OrdinalIgnoreCase);
         var groups = s.Groups();
         Groups.Clear();
         foreach (var g in groups)
@@ -196,4 +197,58 @@ public sealed partial class LibraryViewModel(MainViewModel main) : ViewModelBase
     [RelayCommand] Task RefreshAsync() => main.TryAsync(() => main.Host.Library.RefreshAsync(), "refresh the library");
 
     [RelayCommand] void ClearFilter() => Filter = "";
+
+    /// <summary>The stations on screen, as an extended M3U file (the web's "Export M3U").</summary>
+    [RelayCommand]
+    async Task ExportM3uAsync()
+    {
+        var list = Groups.SelectMany(g => g.Stations).Select(i => i.Station).ToList();
+        if (list.Count == 0 || main.SaveTextFile is null) return;
+        var sb = new System.Text.StringBuilder("#EXTM3U\n");
+        foreach (var st in list)
+        {
+            var name = st.Name.Replace('\n', ' ').Replace('\r', ' ').Replace(",", " ");
+            var logo = st.IconUrl is { Length: > 0 } l && !l.Contains('"') ? $" tvg-logo=\"{l}\"" : "";
+            sb.Append("#EXTINF:-1").Append(logo).Append(',').Append(name).Append('\n').Append(st.Url.Trim()).Append('\n');
+        }
+        var file = string.Concat(Heading.Split(Path.GetInvalidFileNameChars())).Trim();
+        try
+        {
+            if (await main.SaveTextFile((file.Length == 0 ? "RadioPit" : file) + ".m3u", sb.ToString()))
+                main.ShowToast(list.Count == 1 ? "Exported 1 station" : $"Exported {list.Count} stations");
+        }
+        catch (Exception e) { Core.Log.Warn("export: " + e.Message); main.ShowToast("Couldn't save the file."); }
+    }
+
+    [ObservableProperty] private bool _isFindingLogos;
+
+    /// <summary>Looks up a directory logo for every station on screen that has none, and saves it.</summary>
+    [RelayCommand]
+    async Task FindMissingLogosAsync()
+    {
+        if (IsFindingLogos) return;
+        var missing = Groups.SelectMany(g => g.Stations).Select(i => i.Station).Where(s => string.IsNullOrWhiteSpace(s.IconUrl)).ToList();
+        if (missing.Count == 0) { main.ShowToast("Every station here already has a logo."); return; }
+        IsFindingLogos = true;
+        var found = 0;
+        try
+        {
+            main.ShowToast($"Looking up logos for {missing.Count} stations…");
+            foreach (var s in missing)
+            {
+                string? logo = null;
+                try { logo = await main.Host.Directory.FindLogoAsync(s.Url, s.Name); } catch (Exception e) { Core.Log.Warn("logo lookup: " + e.Message); }
+                if (logo is null) continue;
+                var ok = await main.TryAsync(async () =>
+                {
+                    var st = await main.Host.Api.UpdateStationAsync(s.Id, s.Name, s.Url, s.PlaylistId, IconChange.Set(logo));
+                    main.Host.Library.Set(main.Host.Library.Current with { Stations = [.. main.Host.Library.Current.Stations.Select(x => x.Id == st.Id ? st : x)] });
+                }, "save the logo");
+                if (ok) found++;
+            }
+        }
+        finally { IsFindingLogos = false; }
+        var left = missing.Count - found;
+        main.ShowToast(found == 0 ? "No logos found in the station directory." : $"Added {found} logo{(found == 1 ? "" : "s")}" + (left > 0 ? $" · {left} not found" : ""));
+    }
 }

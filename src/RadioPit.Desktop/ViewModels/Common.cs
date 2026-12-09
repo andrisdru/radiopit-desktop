@@ -70,8 +70,29 @@ public sealed partial class StationDialogViewModel : DialogViewModel
     [ObservableProperty] private string _url = "";
     [ObservableProperty] private string _iconUrl = "";
     [ObservableProperty] private PlaylistChoice? _playlist;
+    [ObservableProperty] private bool _isFindingLogo;
     public List<PlaylistChoice> Playlists { get; init; } = [];
     public TaskCompletionSource<StationEdit?> Result { get; } = new();
+    /// <summary>(stream url, name) → logo url or null. Looks the station up in the directory.</summary>
+    public Func<string, string, Task<string?>>? FindLogo { get; init; }
+    public string? IconPreview => Core.Security.UrlGuard.TryParse(IconUrl, out var u) ? u.ToString() : null;
+    partial void OnIconUrlChanged(string value) => OnPropertyChanged(nameof(IconPreview));
+
+    [RelayCommand]
+    async Task FindLogoAsync()
+    {
+        if (FindLogo is null || IsFindingLogo) return;
+        if (!Core.Security.UrlGuard.TryParse(Url, out _) && string.IsNullOrWhiteSpace(Name)) { Error = "Enter the stream address or name first."; return; }
+        IsFindingLogo = true; Error = null;
+        try
+        {
+            var found = await FindLogo(Url.Trim(), Name.Trim());
+            if (found is null) Error = "No logo found in the station directory. You can paste a logo address instead.";
+            else IconUrl = found;
+        }
+        catch { Error = "Couldn't reach the station directory."; }
+        finally { IsFindingLogo = false; }
+    }
 
     [RelayCommand]
     void Confirm()
@@ -92,6 +113,30 @@ public sealed record PlaylistChoice(string? Id, string Name)
 public sealed partial class KeyDialogViewModel : DialogViewModel
 {
     public string Key { get; init; } = "";
+    public TaskCompletionSource<bool> Result { get; } = new();
+    [RelayCommand] void Confirm() => Result.TrySetResult(true);
+    [RelayCommand] public override void Cancel() => Result.TrySetResult(true);
+}
+
+public sealed record Shortcut(string Keys, string Action);
+
+public sealed partial class ShortcutsDialogViewModel : DialogViewModel
+{
+    public IReadOnlyList<Shortcut> Items { get; } =
+    [
+        new("Space", "Play / stop"),
+        new("S", "Stop"),
+        new("N  ·  P", "Next / previous station"),
+        new("↑  ·  ↓", "Volume up / down"),
+        new("M", "Mute / unmute"),
+        new("/  ·  Ctrl+F", "Search your stations"),
+        new("A", "Add a station"),
+        new("V", "Now playing and visualizer"),
+        new("F11", "Full screen"),
+        new("T", "Sleep timer: off, 15, 30, 60 min"),
+        new("Esc", "Close / leave full screen"),
+        new("?  ·  F1", "This list"),
+    ];
     public TaskCompletionSource<bool> Result { get; } = new();
     [RelayCommand] void Confirm() => Result.TrySetResult(true);
     [RelayCommand] public override void Cancel() => Result.TrySetResult(true);

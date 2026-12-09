@@ -56,6 +56,12 @@ OpenGL ES on Direct3D, used by Avalonia's renderer (`av_libglesv2.dll`).
 - Copyright © 2018 The ANGLE Project Authors
 - Licence: [licenses/ANGLE-BSD-3-Clause.txt](licenses/ANGLE-BSD-3-Clause.txt)
 
+## Protocol Buffers (Google.Protobuf, used by the Chromecast support) — BSD-3-Clause
+
+- https://github.com/protocolbuffers/protobuf
+- Copyright 2008 Google Inc. All rights reserved.
+- Licence: [licenses/Protobuf-BSD-3-Clause.txt](licenses/Protobuf-BSD-3-Clause.txt)
+
 ## MIT-licensed components
 
 Licence text: [licenses/MIT.txt](licenses/MIT.txt).
@@ -67,6 +73,10 @@ Licence text: [licenses/MIT.txt](licenses/MIT.txt).
 | CommunityToolkit.Mvvm — https://github.com/CommunityToolkit/dotnet | © .NET Foundation and Contributors |
 | NAudio.Core, NAudio.Wasapi — https://github.com/naudio/NAudio | © Mark Heath |
 | Velopack (installer and updater) — https://github.com/velopack/velopack | © Velopack Ltd. |
+| Sharpcaster (Chromecast client) — https://github.com/Tapanila/SharpCaster | © Tapani Laakso and contributors |
+| Zeroconf (mDNS discovery) — https://github.com/novotnyllc/Zeroconf | © Claire Novotny |
+| System.Reactive — https://github.com/dotnet/reactive | © .NET Foundation and Contributors |
+| Microsoft.Extensions.DependencyInjection / Logging — https://github.com/dotnet/runtime | © .NET Foundation and Contributors |
 | MicroCom.Runtime | © 2021 Nikita Tsukanov |
 | Tmds.DBus.Protocol | © Tom Deseyn |
 | .NET runtime and libraries (self-contained releases), System.Security.Cryptography.ProtectedData — https://github.com/dotnet/runtime | © .NET Foundation and Contributors / Microsoft Corporation |

@@ -14,6 +14,8 @@ public sealed class AppSettings
     public string? OutputDeviceId { get; set; }
     public bool EqOn { get; set; }
     public double[] EqGains { get; set; } = new double[10];
+    /// <summary>2 = the web player's bands (31 Hz–16 kHz). Older gains were for other bands and are reset.</summary>
+    public int EqLayout { get; set; }
     public bool AllowRemoteControl { get; set; } = true;
     public bool CoverArt { get; set; } = true;
     public bool CloseToTray { get; set; } = true;
@@ -21,7 +23,8 @@ public sealed class AppSettings
     public bool StartMinimized { get; set; }
     public bool StartWithWindows { get; set; }
     public bool ReportStreamInfo { get; set; } = true;
-    public string Theme { get; set; } = "system"; // system | dark | light
+    public string Theme { get; set; } = "dark"; // system | dark | light (account-wide; the server defaults to dark)
+    public string VizMode { get; set; } = "bars"; // bars | mirror | line | circle | off
     public bool ShowVisualizer { get; set; } = true;
     public HashSet<string> ProxyStations { get; set; } = [];
     public List<string> RecentStations { get; set; } = [];
@@ -51,7 +54,7 @@ public sealed class SettingsStore(string path)
                 if (s is not null)
                 {
                     if (!RemoteValidation.IsDeviceId(s.DeviceId)) s.DeviceId = RemoteValidation.NewDeviceId();
-                    if (s.EqGains is not { Length: 10 }) s.EqGains = new double[10];
+                    if (s.EqGains is not { Length: 10 } || s.EqLayout < 2) { s.EqGains = new double[10]; s.EqLayout = 2; }
                     return s;
                 }
             }

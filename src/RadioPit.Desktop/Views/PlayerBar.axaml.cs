@@ -12,4 +12,6 @@ public partial class PlayerBar : UserControl
     {
         if (TopLevel.GetTopLevel(this)?.DataContext is MainViewModel vm) vm.ToggleNowPlayingCommand.Execute(null);
     }
+
+    void OnSpectrumTapped(object? sender, TappedEventArgs e) => OnInfoTapped(sender, e);
 }

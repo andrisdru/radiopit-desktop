@@ -15,6 +15,19 @@
         <Button Classes="soft" ToolTip.Tip="Import a shared playlist" Command="{Binding ImportSharedCommand}">
           <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcImport}" Width="15" Height="15"/><TextBlock Text="Import"/></StackPanel>
         </Button>
+        <Button Classes="soft" Padding="8" ToolTip.Tip="More">
+          <PathIcon Data="{StaticResource IcMore}" Width="15" Height="15"/>
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight">
+              <MenuItem Header="Find missing logos" Command="{Binding FindMissingLogosCommand}" IsEnabled="{Binding !IsFindingLogos}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IcSearch}" Width="14" Height="14"/></MenuItem.Icon>
+              </MenuItem>
+              <MenuItem Header="Export as M3U file…" Command="{Binding ExportM3uCommand}">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IcExport}" Width="14" Height="14"/></MenuItem.Icon>
+              </MenuItem>
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
         <Button Classes="accent" Command="{Binding AddStationCommand}">
           <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcPlus}" Width="15" Height="15" Foreground="White"/><TextBlock Text="Add station" Foreground="White"/></StackPanel>
         </Button>

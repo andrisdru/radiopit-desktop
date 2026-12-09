@@ -31,6 +31,18 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _connectionText = "Offline";
     [ObservableProperty] private bool _isConnected;
     [ObservableProperty] private string _selectedPlaylistKey = "*";
+    [ObservableProperty] private bool _isDarkTheme = true;
+    [ObservableProperty] private bool _isFullScreen;
+    /// <summary>Set by the window.</summary>
+    public Action? ToggleFullScreenAction { get; set; }
+    [RelayCommand] void ToggleFullScreen() => ToggleFullScreenAction?.Invoke();
+    /// <summary>The web's fullscreen visualizer: Now Playing, full screen.</summary>
+    [RelayCommand]
+    void FullScreenNowPlaying()
+    {
+        if (!IsFullScreen) ShowNowPlaying = true;
+        ToggleFullScreenAction?.Invoke();
+    }
     public bool ShowSignIn => !IsSignedIn && !IsStarting;
     partial void OnIsSignedInChanged(bool value) => OnPropertyChanged(nameof(ShowSignIn));
     partial void OnIsStartingChanged(bool value) => OnPropertyChanged(nameof(ShowSignIn));
@@ -38,6 +50,8 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Set by the view: clipboard + launcher live on the TopLevel.</summary>
     public Func<string, Task>? SetClipboard { get; set; }
     public Func<Uri, Task>? OpenUri { get; set; }
+    /// <summary>(suggested file name, content) → saved? Set by the view (save dialog).</summary>
+    public Func<string, string, Task<bool>>? SaveTextFile { get; set; }
 
     public MainViewModel(AppHost host)
     {
@@ -55,6 +69,7 @@ public sealed partial class MainViewModel : ViewModelBase
         host.Library.RefreshFailed += e => Log.Warn("library refresh: " + e.Message);
         host.Socket.StatusChanged += s => Ui.Post(() => UpdateConnection(s));
         host.Toast += m => Ui.Post(() => ShowToast(m));
+        host.AccountThemeChanged += t => Ui.Post(() => { App.ApplyTheme(t); Settings.Reload(); });
     }
 
     public async Task InitializeAsync()
@@ -94,10 +109,25 @@ public sealed partial class MainViewModel : ViewModelBase
         };
         if (value == Page.Discover) _ = Discover.EnsureLoadedAsync();
         if (value == Page.History) _ = History.RefreshAsync();
+        if (value == Page.Devices && !Devices.CastSearched) _ = Devices.FindCastDevicesAsync();
         if (value == Page.Settings) Settings.Reload();
     }
 
     [RelayCommand] void Navigate(Page p) { Page = p; }
+
+    /// <summary>Flip between light and dark, like the web's moon button. Account-wide (docs reference: user settings).</summary>
+    [RelayCommand]
+    void ToggleTheme() => SetTheme(IsDarkTheme ? "light" : "dark");
+
+    public void SetTheme(string theme)
+    {
+        if (Host.Settings.Theme == theme) return;
+        Host.Settings.Theme = theme;
+        Host.SaveSettings();
+        App.ApplyTheme(theme);
+        Settings.Reload();
+        if (IsSignedIn) _ = TryAsync(() => Host.Api.UpdateUserSettingsAsync(new UserSettings { Theme = theme }), "save the theme");
+    }
     [RelayCommand] void ToggleNowPlaying() => ShowNowPlaying = !ShowNowPlaying;
 
     public void SelectPlaylist(string key)
@@ -172,11 +202,21 @@ public sealed partial class MainViewModel : ViewModelBase
         var d = new StationDialogViewModel
         {
             Title = title, ConfirmText = confirm, Playlists = choices,
+            FindLogo = (url, name) => Host.Directory.FindLogoAsync(url, name),
             Name = s?.Name ?? "", Url = s?.Url ?? "", IconUrl = s?.IconUrl ?? "",
         };
         d.Playlist = choices.FirstOrDefault(c => c.Id == (s?.PlaylistId ?? playlistId)) ?? choices[0];
         Dialog = d;
         try { return await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
+    }
+
+    [RelayCommand]
+    public async Task ShowShortcutsAsync()
+    {
+        if (Dialog is not null) return;
+        var d = new ShortcutsDialogViewModel { Title = "Keyboard shortcuts", ConfirmText = "Got it", ShowCancel = false };
+        Dialog = d;
+        try { await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
     }
 
     public async Task ShowKeyAsync(string key, string title, string message)

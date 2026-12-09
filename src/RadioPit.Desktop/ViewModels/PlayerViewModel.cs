@@ -46,13 +46,30 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
     [ObservableProperty] private bool _isRemoteTarget;
     [ObservableProperty] private string? _remoteTargetId;
 
+    // ------------------------------------------------------------ visualizer
+
+    static readonly string[] VizModes = ["bars", "mirror", "line", "circle", "off"];
+    [ObservableProperty] private string _vizMode = "bars";
+    public string VizModeName => VizMode switch { "mirror" => "Mirror", "line" => "Line", "circle" => "Circle", "off" => "Off", _ => "Bars" };
+    public bool VizInBand => VizMode is "bars" or "mirror" or "line";
+    public bool VizCircle => VizMode == "circle";
+    partial void OnVizModeChanged(string value)
+    {
+        OnPropertyChanged(nameof(VizModeName)); OnPropertyChanged(nameof(VizInBand)); OnPropertyChanged(nameof(VizCircle));
+        if (_main.Host.Settings.VizMode != value) { _main.Host.Settings.VizMode = value; _main.Host.SaveSettings(); }
+    }
+    [RelayCommand] void CycleVizMode() => VizMode = VizModes[(Array.IndexOf(VizModes, VizMode) + 1) % VizModes.Length];
+    public void CycleVizModeBack() => VizMode = VizModes[(Array.IndexOf(VizModes, VizMode) + VizModes.Length - 1) % VizModes.Length];
+
     public PlayerViewModel(MainViewModel main)
     {
         _main = main;
+        _vizMode = Array.IndexOf(VizModes, main.Host.Settings.VizMode) >= 0 ? main.Host.Settings.VizMode : "bars";
         _snap = main.Host.Player.Snapshot();
         _volume = main.Host.Player.Volume;
         main.Host.Player.Changed += s => Ui.Post(() => { _snap = s; Refresh(); });
         main.Host.ArtChanged += _ => Ui.Post(Refresh);
+        main.Host.Cast.Changed += () => Ui.Post(OnCastChanged);
         if (main.Host.Media is { } m)
         {
             m.PlayPressed += () => Ui.Post(() => _ = TogglePlayAsync());
@@ -64,7 +81,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
 
     public float[]? GetBars()
     {
-        if (IsRemoteTarget || !IsPlaying) return null;
+        if (IsRemoteTarget || IsCasting || !IsPlaying) return null;
         var tap = _main.Host.Player.Tap;
         return tap is null ? null : _analyzer.Compute(tap);
     }
@@ -74,6 +91,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
     public void Refresh()
     {
         if (IsRemoteTarget) { RefreshRemote(); return; }
+        if (IsCasting) { RefreshCast(); return; }
         var s = _snap;
         var st = s.Station;
         HasStation = st is not null;
@@ -131,8 +149,8 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
 
     public void MarkCurrent()
     {
-        var id = IsRemoteTarget ? _remoteState?.StationId : _snap.Station?.Id;
-        var active = IsRemoteTarget ? _remoteState?.State : _snap.State;
+        var id = IsRemoteTarget ? _remoteState?.StationId : IsCasting ? _castStation?.Id : _snap.Station?.Id;
+        var active = IsRemoteTarget ? _remoteState?.State : IsCasting ? (_main.Host.Cast.IsPlaying ? PlayerStates.Playing : PlayerStates.Stopped) : _snap.State;
         foreach (var it in _main.Library.AllItems)
         {
             var cur = it.Station.Id == id;
@@ -152,6 +170,12 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
             _ = _main.Host.Socket.SendCommandAsync(RemoteTargetId, Actions.SetVolume, new { volume = value });
             return;
         }
+        if (IsCasting)
+        {
+            _castVolume = value;
+            if (_castVolumeTask is null || _castVolumeTask.IsCompleted) _castVolumeTask = SendCastVolumeAsync();
+            return;
+        }
         _main.Host.Player.SetVolume(value, persist: true);
     }
 
@@ -164,6 +188,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
             await _main.Host.Socket.SendCommandAsync(RemoteTargetId, Actions.SetStation, new { stationId = s.Id });
             return;
         }
+        if (IsCasting) { await CastStationAsync(s); return; }
         await _main.Host.Player.PlayAsync(s);
     }
 
@@ -176,12 +201,24 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
             await _main.Host.Socket.SendCommandAsync(RemoteTargetId, playing ? Actions.Pause : Actions.Play);
             return;
         }
+        if (IsCasting)
+        {
+            if (_main.Host.Cast.IsPlaying) { await _main.Host.Cast.StopPlaybackAsync(); return; }
+            var cs = _castStation ?? _snap.Station ?? _main.Library.AllItems.Select(i => i.Station).OrderBy(x => x.Order).FirstOrDefault();
+            if (cs is not null) await CastStationAsync(cs);
+            return;
+        }
         if (_main.Host.Player.IsActive) { _main.Host.Player.Stop(); return; }
         var st = _snap.Station ?? _main.Library.AllItems.Select(i => i.Station).OrderBy(x => x.Order).FirstOrDefault();
         if (st is not null) await _main.Host.Player.PlayAsync(st);
     }
 
-    [RelayCommand] void Stop() { if (!IsRemoteTarget) _main.Host.Player.Stop(); else _ = TogglePlayAsync(); }
+    [RelayCommand]
+    void Stop()
+    {
+        if (IsCasting) { _ = _main.Host.Cast.StopPlaybackAsync(); return; }
+        if (!IsRemoteTarget) _main.Host.Player.Stop(); else _ = TogglePlayAsync();
+    }
     [RelayCommand] Task NextAsync() => StepAsync(+1);
     [RelayCommand] Task PreviousAsync() => StepAsync(-1);
 
@@ -189,7 +226,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
     {
         var list = _main.Host.Library.Current.Groups().SelectMany(g => g.Stations).ToList();
         if (list.Count == 0) return Task.CompletedTask;
-        var curId = IsRemoteTarget ? _remoteState?.StationId : _snap.Station?.Id;
+        var curId = IsRemoteTarget ? _remoteState?.StationId : IsCasting ? _castStation?.Id : _snap.Station?.Id;
         var i = list.FindIndex(s => s.Id == curId);
         var next = list[((i < 0 ? 0 : i + d) % list.Count + list.Count) % list.Count];
         return PlayAsync(next);
@@ -208,6 +245,87 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         _main.Settings.Reload();
     }
 
+    // ------------------------------------------------------------ volume keys
+
+    int _beforeMute = 80;
+    public bool IsMuted => Volume == 0;
+    partial void OnVolumeChanged(int oldValue, int newValue) => OnPropertyChanged(nameof(IsMuted));
+
+    public void StepVolume(int delta) { if (VolumeEnabled) Volume = Math.Clamp(Volume + delta, 0, 100); }
+
+    [RelayCommand]
+    void ToggleMute()
+    {
+        if (!VolumeEnabled) return;
+        if (Volume > 0) { _beforeMute = Volume; Volume = 0; }
+        else Volume = _beforeMute > 0 ? _beforeMute : 80;
+    }
+
+    // ------------------------------------------------------------ sleep timer (web: off → 15 → 30 → 60 min)
+
+    static readonly int[] SleepPresets = [0, 15, 30, 60];
+    static readonly TimeSpan SleepFade = TimeSpan.FromSeconds(20);
+    int _sleepIdx;
+    DateTime? _sleepEnd;
+    Avalonia.Threading.DispatcherTimer? _sleepTimer;
+    int? _fadeFrom;
+
+    [ObservableProperty] private bool _isSleepOn;
+    [ObservableProperty] private string _sleepText = "Sleep";
+
+    [RelayCommand]
+    void CycleSleep()
+    {
+        _sleepIdx = (_sleepIdx + 1) % SleepPresets.Length;
+        var min = SleepPresets[_sleepIdx];
+        EndFade(restore: true);
+        if (min == 0) { CancelSleep(); _main.ShowToast("Sleep timer off"); return; }
+        _sleepEnd = DateTime.UtcNow.AddMinutes(min);
+        _sleepTimer ??= new Avalonia.Threading.DispatcherTimer(TimeSpan.FromSeconds(1), Avalonia.Threading.DispatcherPriority.Background, (_, _) => SleepTick());
+        _sleepTimer.Start();
+        IsSleepOn = true;
+        SleepTick();
+        _main.ShowToast($"RadioPit will fade out and stop in {min} minutes");
+    }
+
+    void CancelSleep()
+    {
+        _sleepTimer?.Stop();
+        _sleepEnd = null; _sleepIdx = 0;
+        IsSleepOn = false; SleepText = "Sleep";
+    }
+
+    void SleepTick()
+    {
+        if (_sleepEnd is not { } end) return;
+        var left = end - DateTime.UtcNow;
+        SleepText = left.TotalSeconds <= 0 ? "0:00" : left.TotalMinutes >= 1 ? $"{(int)Math.Ceiling(left.TotalMinutes)} min" : $"0:{left.Seconds:00}";
+        if (left <= SleepFade && left > TimeSpan.Zero && VolumeEnabled && !IsRemoteTarget)
+        {
+            // Fade this PC's output without touching the saved volume.
+            _fadeFrom ??= _main.Host.Player.Volume;
+            var v = (int)Math.Round(_fadeFrom.Value * (left.TotalSeconds / SleepFade.TotalSeconds));
+            _main.Host.Player.SetVolume(v, persist: false);
+        }
+        if (left > TimeSpan.Zero) return;
+        CancelSleep();
+        if (IsRemoteTarget && RemoteTargetId is not null)
+        {
+            if (_remoteState?.State is PlayerStates.Playing or PlayerStates.Connecting)
+                _ = _main.Host.Socket.SendCommandAsync(RemoteTargetId, Actions.Pause);
+        }
+        else _main.Host.Player.Stop();
+        EndFade(restore: true);
+        _main.ShowToast("Sleep timer: playback stopped");
+    }
+
+    void EndFade(bool restore)
+    {
+        if (_fadeFrom is not { } v) return;
+        _fadeFrom = null;
+        if (restore) _main.Host.Player.SetVolume(v, persist: false);
+    }
+
     [RelayCommand] Task CopyTitleAsync() => Title is null ? Task.CompletedTask : _main.CopyAsync(Title, "Song title copied");
 
     // ------------------------------------------------------------ remote target (controller role)
@@ -216,6 +334,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
 
     public void ControlRemote(DeviceInfo? device)
     {
+        if (device is not null && IsCasting) _ = EndCastAsync(resumeHere: false);
         if (device is null || !device.CanPlay) { IsRemoteTarget = false; RemoteTargetId = null; _remoteState = null; Refresh(); return; }
         IsRemoteTarget = true;
         RemoteTargetId = device.DeviceId;
@@ -252,5 +371,100 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         MarkCurrent();
     }
 
-    [RelayCommand] void ControlThisPc() => ControlRemote(null);
+    [RelayCommand] void ControlThisPc() { if (IsCasting) _ = EndCastAsync(resumeHere: true); else ControlRemote(null); }
+
+    // ------------------------------------------------------------ Chromecast target
+
+    [ObservableProperty] private bool _isCasting;
+    Station? _castStation;
+    int _castVolume;
+    Task? _castVolumeTask;
+
+    public async Task StartCastAsync(Services.CastDevice device)
+    {
+        if (IsRemoteTarget) ControlRemote(null);
+        var station = _snap.Station ?? _castStation;
+        try
+        {
+            TargetName = device.Name; StatusText = $"Connecting to {device.Name}…"; IsConnecting = true;
+            await _main.Host.Cast.ConnectAsync(device);
+            IsCasting = true;
+            _main.ShowToast($"Casting to {device.Name}");
+            if (station is not null) await CastStationAsync(station);
+            else Refresh();
+        }
+        catch (Exception e)
+        {
+            Core.Log.Warn("cast connect: " + e.Message);
+            IsCasting = false; IsConnecting = false;
+            _main.ShowToast($"Couldn't connect to {device.Name}.");
+            Refresh();
+        }
+    }
+
+    [RelayCommand] Task StopCastAsync() => EndCastAsync(resumeHere: true);
+
+    public async Task EndCastAsync(bool resumeHere)
+    {
+        var resume = resumeHere && _main.Host.Cast.IsPlaying ? _castStation : null;
+        await _main.Host.Cast.DisconnectAsync();
+        IsCasting = false;
+        _castStation = null;
+        Refresh();
+        if (resume is not null) await _main.Host.Player.PlayAsync(resume); // the music moves back to this PC
+    }
+
+    async Task CastStationAsync(Station s)
+    {
+        _main.Host.Player.Stop(); // one device making sound
+        _castStation = s;
+        IsConnecting = true; StatusText = $"Starting on {TargetName}…";
+        try
+        {
+            await _main.Host.Cast.PlayAsync(s);
+            _main.Host.Settings.PushRecent(s.Id);
+            _main.Host.Settings.LastStationId = s.Id;
+            _main.Host.SaveSettings();
+        }
+        catch (Core.Security.BlockedUrlException e) { _main.ShowToast(e.Message); }
+        catch (Exception e) { Core.Log.Warn("cast load: " + e.Message); _main.ShowToast($"{TargetName} couldn't play this station."); }
+        finally { IsConnecting = false; Refresh(); }
+    }
+
+    async Task SendCastVolumeAsync()
+    {
+        int sent;
+        do { sent = _castVolume; await _main.Host.Cast.SetVolumeAsync(sent); } while (sent != _castVolume);
+    }
+
+    void OnCastChanged()
+    {
+        if (IsCasting && !_main.Host.Cast.IsConnected)
+        {
+            IsCasting = false;
+            _main.ShowToast("The Chromecast connection ended.");
+        }
+        Refresh();
+    }
+
+    void RefreshCast()
+    {
+        var cast = _main.Host.Cast;
+        var st = _castStation;
+        HasStation = st is not null;
+        StationName = st?.Name;
+        LogoUrl = st?.IconUrl;
+        CoverUrl = null; Title = null; Artist = null; Song = null;
+        IsPlaying = cast.IsPlaying;
+        IsError = false;
+        TargetName = cast.Device?.Name ?? "Chromecast";
+        StatusText = IsConnecting ? StatusText : $"on {TargetName} (Chromecast)";
+        QualityText = st is null ? null : Ui.Quality(st.Codec, st.Bitrate, st.Lossless);
+        FormatText = null; ViaProxy = false; Notice = null;
+        IsBitPerfect = false; BitPerfectMode = false; BadgeText = "CAST"; BadgeTip = "Playing on a Chromecast: the TV or speaker fetches the stream itself.";
+        VolumeEnabled = true;
+        MarkCurrent();
+        TrayText = IsPlaying ? $"{StationName} on {TargetName}" : "RadioPit";
+        OnPropertyChanged(nameof(TrayText));
+    }
 }

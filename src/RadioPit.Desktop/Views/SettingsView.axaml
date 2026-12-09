@@ -51,13 +51,14 @@
       <!-- EQ -->
       <Border Classes="card" Padding="22" IsEnabled="{Binding !BitPerfect}">
         <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto,Auto">
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto">
             <StackPanel>
               <TextBlock Classes="h2" Text="Equalizer"/>
-              <TextBlock Classes="muted small" Text="10 bands, ±12 dB. Not available in bit-perfect mode."/>
+              <TextBlock Classes="muted small" Text="10 bands, ±12 dB, same as the web player. Not available in bit-perfect mode."/>
             </StackPanel>
-            <Button Grid.Column="1" Classes="ghost" Content="Reset" Command="{Binding ResetEqCommand}" Margin="0,0,8,0"/>
-            <ToggleSwitch Grid.Column="2" IsChecked="{Binding EqOn}"/>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding EqPresets}" SelectedItem="{Binding EqPreset}" MinWidth="150" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip.Tip="Preset"/>
+            <Button Grid.Column="2" Classes="ghost" Content="Reset" Command="{Binding ResetEqCommand}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <ToggleSwitch Grid.Column="3" IsChecked="{Binding EqOn}" VerticalAlignment="Center"/>
           </Grid>
           <ItemsControl ItemsSource="{Binding EqBands}" IsEnabled="{Binding EqOn}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>

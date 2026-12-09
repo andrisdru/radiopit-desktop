@@ -10,24 +10,42 @@
     <Border>
       <Border.Background>
         <LinearGradientBrush StartPoint="50%,0%" EndPoint="50%,100%">
-          <GradientStop Color="#300E0B16" Offset="0"/><GradientStop Color="#F00E0B16" Offset="1"/>
+          <GradientStop Color="{DynamicResource RpShadeTop}" Offset="0"/><GradientStop Color="{DynamicResource RpShadeBottom}" Offset="1"/>
         </LinearGradientBrush>
       </Border.Background>
     </Border>
 
-    <Button Classes="ghost round" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20" ToolTip.Tip="Close (Esc)"
-            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleNowPlayingCommand}">
-      <PathIcon Data="{StaticResource IcChevronDown}"/>
-    </Button>
+    <!-- visualizer band along the bottom; click to change the mode -->
+    <c:SpectrumView Source="{Binding}" Mode="{Binding VizMode}" Bars="72" Height="170" VerticalAlignment="Bottom" Margin="0,0,0,0" Opacity="0.55"
+                    IsVisible="{Binding VizInBand}" Cursor="Hand" Tapped="OnVizTapped" DoubleTapped="OnVizDoubleTapped"
+                    ToolTip.Tip="Click: change visualizer · Double-click: full screen"/>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20" Spacing="6">
+      <Button Classes="ghost round" ToolTip.Tip="Full screen (F11)" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleFullScreenCommand}">
+        <Panel>
+          <PathIcon Data="{StaticResource IcFullscreen}" IsVisible="{Binding !$parent[Window].((vm:MainViewModel)DataContext).IsFullScreen}"/>
+          <PathIcon Data="{StaticResource IcFullscreenExit}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsFullScreen}"/>
+        </Panel>
+      </Button>
+      <Button Classes="ghost round" ToolTip.Tip="Close (Esc)"
+              Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleNowPlayingCommand}">
+        <PathIcon Data="{StaticResource IcChevronDown}"/>
+      </Button>
+    </StackPanel>
 
     <Grid ColumnDefinitions="Auto,*" Margin="64,40,64,40" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="1000">
-      <Border Width="320" Height="320" CornerRadius="22" ClipToBounds="True" Background="{StaticResource RpAccent}" BoxShadow="0 30 80 0 #70000000">
-        <Panel>
-          <PathIcon Data="{StaticResource IcNote}" Foreground="White" Width="80" Height="80"/>
-          <Border Background="White" IsVisible="{Binding #big.HasImage}"/>
-          <c:RemoteImage x:Name="big" Url="{Binding CoverUrl}" FallbackUrl="{Binding LogoUrl}" DecodeWidth="600" Stretch="UniformToFill"/>
-        </Panel>
-      </Border>
+      <Panel>
+        <!-- circle visualizer: a ring around the cover -->
+        <c:SpectrumView Source="{Binding}" Mode="circle" Bars="96" InnerRadius="0.66" Width="480" Height="480" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        IsVisible="{Binding VizCircle}" Cursor="Hand" Tapped="OnVizTapped" DoubleTapped="OnVizDoubleTapped"/>
+        <Border Width="320" Height="320" CornerRadius="22" ClipToBounds="True" Background="{StaticResource RpAccent}" BoxShadow="0 30 80 0 #70000000">
+          <Panel>
+            <PathIcon Data="{StaticResource IcNote}" Foreground="White" Width="80" Height="80"/>
+            <Border Background="White" IsVisible="{Binding #big.HasImage}"/>
+            <c:RemoteImage x:Name="big" Url="{Binding CoverUrl}" FallbackUrl="{Binding LogoUrl}" DecodeWidth="600" Stretch="UniformToFill"/>
+          </Panel>
+        </Border>
+      </Panel>
       <StackPanel Grid.Column="1" Margin="48,0,0,0" VerticalAlignment="Center" Spacing="10" MaxWidth="520">
         <TextBlock Classes="caps" Text="NOW PLAYING"/>
         <TextBlock Text="{Binding Headline}" FontSize="38" FontWeight="Bold" TextWrapping="Wrap" LetterSpacing="-0.8" MaxLines="3" TextTrimming="CharacterEllipsis"/>
@@ -44,7 +62,7 @@
           <Border Classes="chip" Margin="0,0,6,6" IsVisible="{Binding FormatText, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Text="{Binding FormatText}" FontSize="11" Classes="muted"/></Border>
         </WrapPanel>
         <TextBlock Text="{Binding Notice}" Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{StaticResource RpGold}"/>
-        <c:SpectrumView Source="{Binding}" Height="90" Bars="48" Mirror="True" Margin="0,14,0,8"/>
+        <Panel Height="18"/>
         <StackPanel Orientation="Horizontal" Spacing="18">
           <Button Classes="ghost round big" Command="{Binding PreviousCommand}"><PathIcon Data="{StaticResource IcPrev}" Width="22" Height="22"/></Button>
           <Button Classes="accent round huge" Command="{Binding TogglePlayCommand}" Padding="0">
@@ -54,10 +72,18 @@
             </Panel>
           </Button>
           <Button Classes="ghost round big" Command="{Binding NextCommand}"><PathIcon Data="{StaticResource IcNext}" Width="22" Height="22"/></Button>
-          <Button Classes="soft" Command="{Binding CopyTitleCommand}" VerticalAlignment="Center" IsVisible="{Binding Title, Converter={x:Static ObjectConverters.IsNotNull}}">
+        </StackPanel>
+        <WrapPanel Margin="0,10,0,0">
+          <Button Classes="soft" Margin="0,0,8,8" Command="{Binding CopyTitleCommand}" IsVisible="{Binding Title, Converter={x:Static ObjectConverters.IsNotNull}}">
             <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcCopy}" Width="14" Height="14"/><TextBlock Text="Copy title"/></StackPanel>
           </Button>
-        </StackPanel>
+          <Button Classes="soft" Margin="0,0,8,8" Classes.on="{Binding IsSleepOn}" Command="{Binding CycleSleepCommand}" ToolTip.Tip="Sleep timer: off, 15, 30, 60 min (T)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcSleep}" Width="14" Height="14"/><TextBlock Text="{Binding SleepText}"/></StackPanel>
+          </Button>
+          <Button Classes="soft" Margin="0,0,8,8" Command="{Binding CycleVizModeCommand}" ToolTip.Tip="Change the visualizer">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcTune}" Width="14" Height="14"/><TextBlock Text="{Binding VizModeName, StringFormat='Visualizer: {0}'}"/></StackPanel>
+          </Button>
+        </WrapPanel>
       </StackPanel>
     </Grid>
   </Panel>

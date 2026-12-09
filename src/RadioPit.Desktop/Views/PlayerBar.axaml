@@ -52,8 +52,9 @@
       </StackPanel>
 
       <!-- right side -->
-      <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
-        <c:SpectrumView Source="{Binding}" Width="120" Height="34" Bars="24"
+      <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="6">
+        <c:SpectrumView Source="{Binding}" Width="84" Height="34" Bars="18" Cursor="Hand" ToolTip.Tip="Open the visualizer (V)"
+                        Tapped="OnSpectrumTapped"
                         IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Host.Settings.ShowVisualizer}"/>
         <Button Classes="soft" Classes.on="{Binding BitPerfectMode}" Padding="10,6" Command="{Binding ToggleBitPerfectCommand}"
                 ToolTip.Tip="Bit-perfect: exclusive output at the stream's own sample rate and bit depth. No volume, EQ or resampling.">
@@ -69,8 +70,19 @@
             <TextBlock Text="{Binding TargetName}" FontSize="12" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
           </StackPanel>
         </Button>
-        <PathIcon Data="{StaticResource IcVolume}" Width="16" Height="16" Foreground="{DynamicResource RpMuted}"/>
-        <Slider Width="110" Minimum="0" Maximum="100" Value="{Binding Volume}" IsEnabled="{Binding VolumeEnabled}" VerticalAlignment="Center"
+        <Button Classes="ghost round" Padding="6" Command="{Binding CycleSleepCommand}" ToolTip.Tip="Sleep timer: off, 15, 30, 60 min (T)">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <PathIcon Data="{StaticResource IcSleep}" Width="15" Height="15" Foreground="{Binding IsSleepOn, Converter={x:Static v:Conv2.AccentIf}}"/>
+            <TextBlock Text="{Binding SleepText}" FontSize="11" IsVisible="{Binding IsSleepOn}" Foreground="{StaticResource RpPink}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Button Classes="ghost round" Padding="6" Command="{Binding ToggleMuteCommand}" IsEnabled="{Binding VolumeEnabled}" ToolTip.Tip="Mute (M)">
+          <Panel>
+            <PathIcon Data="{StaticResource IcVolume}" Width="16" Height="16" Foreground="{DynamicResource RpMuted}" IsVisible="{Binding !IsMuted}"/>
+            <PathIcon Data="{StaticResource IcVolumeOff}" Width="16" Height="16" Foreground="{DynamicResource RpMuted}" IsVisible="{Binding IsMuted}"/>
+          </Panel>
+        </Button>
+        <Slider Width="92" Minimum="0" Maximum="100" Value="{Binding Volume}" IsEnabled="{Binding VolumeEnabled}" VerticalAlignment="Center"
                 ToolTip.Tip="{Binding VolumeEnabled, Converter={x:Static v:Conv2.VolumeTip}}"/>
       </StackPanel>
     </Grid>

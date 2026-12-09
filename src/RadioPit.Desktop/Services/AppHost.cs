@@ -44,6 +44,8 @@ public sealed class AppHost : IAsyncDisposable
     public string? SessionOutputName { get; private set; }
 
     public event Action<string>? Toast;
+    public event Action<string>? AccountThemeChanged;
+    public CastService Cast { get; }
 
     public AppHost()
     {
@@ -63,7 +65,9 @@ public sealed class AppHost : IAsyncDisposable
         History = new HistoryWriter(Api, CoverArt) { CoverArtEnabled = Settings.CoverArt };
         Images = new ImageCache(untrusted, Path.Combine(CacheDir, "images"));
         Sinks = new WasapiSinkFactory();
-        Player = new PlaybackController(new AudioEngine(), Sinks, new StreamResolver(Http.CreateUntrustedClient(TimeSpan.FromSeconds(15))), Api, Settings, SaveSettings);
+        var resolver = new StreamResolver(Http.CreateUntrustedClient(TimeSpan.FromSeconds(15)));
+        Player = new PlaybackController(new AudioEngine(), Sinks, resolver, Api, Settings, SaveSettings);
+        Cast = new CastService(resolver);
         try { Media = new MediaControls(); } catch (Exception e) { Log.Warn("SMTC unavailable: " + e.Message); }
 
         Socket = new RadioPitSocket(() => _key is not null && Settings.UserId is not null ? (_key, Settings.UserId) : null);
@@ -139,7 +143,18 @@ public sealed class AppHost : IAsyncDisposable
 
     public async Task RefreshServerSettingsAsync()
     {
-        try { var s = await Api.GetUserSettingsAsync(); History.SaveHistory = s.SaveHistory ?? true; }
+        try
+        {
+            var s = await Api.GetUserSettingsAsync();
+            History.SaveHistory = s.SaveHistory ?? true;
+            // The theme is account-wide, like on the web: follow it when another device changed it.
+            if (s.Theme is "light" or "dark" or "system" && s.Theme != Settings.Theme)
+            {
+                Settings.Theme = s.Theme;
+                SaveSettings();
+                AccountThemeChanged?.Invoke(s.Theme);
+            }
+        }
         catch (Exception e) { Log.Warn("settings: " + e.Message); }
     }
 
@@ -254,6 +269,7 @@ public sealed class AppHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await Cast.DisposeAsync();
         Player.Dispose();
         await Socket.DisposeAsync();
         Media?.Dispose();
