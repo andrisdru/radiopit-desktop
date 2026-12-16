@@ -6,8 +6,8 @@ public static class ClientInfo
     public const string AppName = "RadioPitDesktop";
     public static string Version { get; } =
         typeof(ClientInfo).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
-    public const string ProjectUrl = "https://github.com/andrisdru/radiopit-client-docs";
-    public static string UserAgent => $"{AppName}/{Version} (+{ProjectUrl})";
+    /// <summary>Sent to RadioPit, the directory and the stations: name and version only (no link, no personal details).</summary>
+    public static string UserAgent => $"{AppName}/{Version}";
 
     public static readonly Uri ApiBase = new("https://api.radiopit.fm/");
     public static readonly Uri WebBase = new("https://radiopit.fm/");
