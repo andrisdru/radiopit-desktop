@@ -126,6 +126,9 @@
       <v:PlayerBar Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Player}"/>
     </Grid>
 
+    <!-- Full-screen visualizer (above the shell, below toasts and dialogs) -->
+    <v:VisualizerOverlay DataContext="{Binding Player}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowVisualizer}"/>
+
     <!-- Toast -->
     <Border IsVisible="{Binding Toast, Converter={x:Static ObjectConverters.IsNotNull}}" VerticalAlignment="Bottom" HorizontalAlignment="Center"
             Margin="0,0,0,116" Background="{DynamicResource RpSurface2}" BorderBrush="{DynamicResource RpBorder}" BorderThickness="1"

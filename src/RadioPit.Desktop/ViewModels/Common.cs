@@ -131,10 +131,12 @@ public sealed partial class ShortcutsDialogViewModel : DialogViewModel
         new("M", "Mute / unmute"),
         new("/  ·  Ctrl+F", "Search your stations"),
         new("A", "Add a station"),
-        new("V", "Now playing and visualizer"),
+        new("V", "Now playing view"),
+        new("F", "Full-screen visualizer"),
+        new("←  ·  →", "Change the visualizer (when it is open)"),
         new("F11", "Full screen"),
         new("T", "Sleep timer: off, 15, 30, 60 min"),
-        new("Esc", "Close / leave full screen"),
+        new("Esc", "Close the visualizer / leave full screen"),
         new("?  ·  F1", "This list"),
     ];
     public TaskCompletionSource<bool> Result { get; } = new();

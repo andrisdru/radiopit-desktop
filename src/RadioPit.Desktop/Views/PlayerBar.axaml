@@ -53,6 +53,9 @@
 
       <!-- right side -->
       <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="6">
+        <Button Classes="ghost round" Padding="6" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleVisualizerCommand}" ToolTip.Tip="Full-screen visualizer (F)">
+          <PathIcon Data="{StaticResource IcFullscreen}" Width="15" Height="15"/>
+        </Button>
         <c:SpectrumView Source="{Binding}" Width="84" Height="34" Bars="16" Cursor="Hand" ToolTip.Tip="Open the visualizer (V)"
                         Tapped="OnSpectrumTapped"
                         IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Host.Settings.ShowVisualizer}"/>

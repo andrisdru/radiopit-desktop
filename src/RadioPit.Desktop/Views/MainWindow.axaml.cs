@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape)
         {
             if (vm.Dialog is not null) { vm.Dialog.Cancel(); e.Handled = true; }
+            else if (vm.ShowVisualizer) { vm.CloseVisualizer(); e.Handled = true; }
             else if (WindowState == WindowState.FullScreen) { ToggleFullScreen(); e.Handled = true; }
             else if (vm.ShowNowPlaying) { vm.ShowNowPlaying = false; e.Handled = true; }
             else if (typing && focused is TextBox { Classes: var cls } tb && cls.Contains("search"))
@@ -88,7 +89,11 @@ public partial class MainWindow : Window
             }
             return;
         }
-        if (e.Key == Key.F11) { ToggleFullScreen(); e.Handled = true; return; }
+        if (e.Key == Key.F11)
+        {
+            if (vm.ShowVisualizer) vm.ToggleVisualizerFullScreen(); else ToggleFullScreen();
+            e.Handled = true; return;
+        }
         if (vm.Dialog is not null) return;
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         if (ctrl && e.Key == Key.F) { FocusSearch(); e.Handled = true; return; }
@@ -105,7 +110,11 @@ public partial class MainWindow : Window
             case Key.P: p.PreviousCommand.Execute(null); break;
             case Key.M: p.ToggleMuteCommand.Execute(null); break;
             case Key.T: p.CycleSleepCommand.Execute(null); break;
+            case Key.V when vm.ShowVisualizer: vm.CloseVisualizer(); break;
             case Key.V: vm.ToggleNowPlayingCommand.Execute(null); break;
+            case Key.F: vm.ToggleVisualizerCommand.Execute(null); break;
+            case Key.Left when vm.ShowVisualizer: p.CycleFullVizModeBack(); break;
+            case Key.Right when vm.ShowVisualizer: p.CycleFullVizModeCommand.Execute(null); break;
             case Key.A: vm.Page = Page.Library; vm.ShowNowPlaying = false; vm.Library.AddStationCommand.Execute(null); break;
             case Key.Up when !arrowsTaken: p.StepVolume(+5); break;
             case Key.Down when !arrowsTaken: p.StepVolume(-5); break;

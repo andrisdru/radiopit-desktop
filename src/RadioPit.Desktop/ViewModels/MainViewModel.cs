@@ -36,12 +36,28 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>Set by the window.</summary>
     public Action? ToggleFullScreenAction { get; set; }
     [RelayCommand] void ToggleFullScreen() => ToggleFullScreenAction?.Invoke();
-    /// <summary>The web's fullscreen visualizer: Now Playing, full screen.</summary>
-    [RelayCommand]
-    void FullScreenNowPlaying()
+
+    // ---------------------------------------------------- full-screen visualizer (the web's #viz-overlay)
+
+    [ObservableProperty] private bool _showVisualizer;
+    bool _fullScreenFromViz;
+    [RelayCommand] void OpenVisualizer() { ShowNowPlaying = false; ShowVisualizer = true; }
+    [RelayCommand] public void CloseVisualizer() => ShowVisualizer = false;
+    [RelayCommand] void ToggleVisualizer() { if (ShowVisualizer) CloseVisualizer(); else OpenVisualizer(); }
+
+    /// <summary>Window full screen from inside the visualizer; closing the visualizer then leaves full screen again.</summary>
+    public void ToggleVisualizerFullScreen()
     {
-        if (!IsFullScreen) ShowNowPlaying = true;
+        var entering = !IsFullScreen;
         ToggleFullScreenAction?.Invoke();
+        _fullScreenFromViz = entering;
+    }
+
+    partial void OnShowVisualizerChanged(bool value)
+    {
+        RadioPit.Platform.Windows.PowerRequest.KeepDisplayOn(value);
+        if (!value && _fullScreenFromViz && IsFullScreen) ToggleFullScreenAction?.Invoke();
+        if (!value) _fullScreenFromViz = false;
     }
     public bool ShowSignIn => !IsSignedIn && !IsStarting;
     partial void OnIsSignedInChanged(bool value) => OnPropertyChanged(nameof(ShowSignIn));
@@ -99,6 +115,7 @@ public sealed partial class MainViewModel : ViewModelBase
     partial void OnPageChanged(Page value)
     {
         ShowNowPlaying = false;
+        ShowVisualizer = false;
         PageViewModel = value switch
         {
             Page.Discover => Discover,
@@ -160,6 +177,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public async Task SignOutAsync()
     {
+        ShowVisualizer = false;
         await Host.SignOutAsync();
         Playlists.Clear();
         Library.Rebuild(LibrarySnapshot.Empty);

@@ -18,7 +18,7 @@
     <!-- visualizer band along the bottom; click to change the mode -->
     <c:SpectrumView Source="{Binding}" Mode="{Binding VizMode}" Bars="72" Height="170" VerticalAlignment="Bottom" Margin="0,0,0,0" Opacity="0.55"
                     IsVisible="{Binding VizInBand}" Cursor="Hand" Tapped="OnVizTapped" DoubleTapped="OnVizDoubleTapped"
-                    ToolTip.Tip="Click: change visualizer · Double-click: full screen"/>
+                    ToolTip.Tip="Click: change visualizer · Double-click: full-screen visualizer"/>
 
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20" Spacing="6">
       <Button Classes="ghost round" ToolTip.Tip="Full screen (F11)" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleFullScreenCommand}">
@@ -79,6 +79,9 @@
           </Button>
           <Button Classes="soft" Margin="0,0,8,8" Classes.on="{Binding IsSleepOn}" Command="{Binding CycleSleepCommand}" ToolTip.Tip="Sleep timer: off, 15, 30, 60 min (T)">
             <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcSleep}" Width="14" Height="14"/><TextBlock Text="{Binding SleepText}"/></StackPanel>
+          </Button>
+          <Button Classes="soft" Margin="0,0,8,8" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenVisualizerCommand}" ToolTip.Tip="Full-screen visualizer (F)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcFullscreen}" Width="14" Height="14"/><TextBlock Text="Visualizer"/></StackPanel>
           </Button>
           <Button Classes="soft" Margin="0,0,8,8" Command="{Binding CycleVizModeCommand}" ToolTip.Tip="Change the visualizer">
             <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcTune}" Width="14" Height="14"/><TextBlock Text="{Binding VizModeName, StringFormat='Visualizer: {0}'}"/></StackPanel>

@@ -61,10 +61,23 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
     [RelayCommand] void CycleVizMode() => VizMode = VizModes[(Array.IndexOf(VizModes, VizMode) + 1) % VizModes.Length];
     public void CycleVizModeBack() => VizMode = VizModes[(Array.IndexOf(VizModes, VizMode) + VizModes.Length - 1) % VizModes.Length];
 
+    // The full-screen visualizer has its own mode (like the web's rp_viz_mode): the account setting only knows bars | line | off.
+    static readonly string[] FullVizModes = ["bars", "mirror", "circle", "wave", "line"];
+    [ObservableProperty] private string _fullVizMode = "bars";
+    public string FullVizModeName => FullVizMode switch { "mirror" => "Mirror", "circle" => "Circle", "wave" => "Waveform", "line" => "Line", _ => "Bars" };
+    partial void OnFullVizModeChanged(string value)
+    {
+        OnPropertyChanged(nameof(FullVizModeName));
+        if (_main.Host.Settings.FullVizMode != value) { _main.Host.Settings.FullVizMode = value; _main.Host.SaveSettings(); }
+    }
+    [RelayCommand] void CycleFullVizMode() => FullVizMode = FullVizModes[(Array.IndexOf(FullVizModes, FullVizMode) + 1) % FullVizModes.Length];
+    public void CycleFullVizModeBack() => FullVizMode = FullVizModes[(Array.IndexOf(FullVizModes, FullVizMode) + FullVizModes.Length - 1) % FullVizModes.Length];
+
     public PlayerViewModel(MainViewModel main)
     {
         _main = main;
         _vizMode = Array.IndexOf(VizModes, main.Host.Settings.VizMode) >= 0 ? main.Host.Settings.VizMode : "bars";
+        _fullVizMode = Array.IndexOf(FullVizModes, main.Host.Settings.FullVizMode) >= 0 ? main.Host.Settings.FullVizMode : "bars";
         _snap = main.Host.Player.Snapshot();
         _volume = main.Host.Player.Volume;
         main.Host.Player.Changed += s => Ui.Post(() => { _snap = s; Refresh(); });
@@ -153,6 +166,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
 
     public void MarkCurrent()
     {
+        OnPropertyChanged(nameof(VizNote));
         var id = IsRemoteTarget ? _remoteState?.StationId : IsCasting ? _castStation?.Id : _snap.Station?.Id;
         var active = IsRemoteTarget ? _remoteState?.State : IsCasting ? (_main.Host.Cast.IsPlaying ? PlayerStates.Playing : PlayerStates.Stopped) : _snap.State;
         foreach (var it in _main.Library.AllItems)

@@ -24,7 +24,9 @@ public sealed class AppSettings
     public bool StartWithWindows { get; set; }
     public bool ReportStreamInfo { get; set; } = true;
     public string Theme { get; set; } = "dark"; // system | dark | light (account-wide; the server defaults to dark)
-    public string VizMode { get; set; } = "bars"; // bars | mirror | line | circle | off
+    public string VizMode { get; set; } = "bars"; // bars | mirror | line | circle | off (the band in Now Playing)
+    /// <summary>The full-screen visualizer: bars | mirror | circle | wave | line. Local only, like the web (the account setting only knows bars, line, off).</summary>
+    public string FullVizMode { get; set; } = "bars";
     public bool ShowVisualizer { get; set; } = true;
     public HashSet<string> ProxyStations { get; set; } = [];
     public List<string> RecentStations { get; set; } = [];

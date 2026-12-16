@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels" xmlns:c="using:RadioPit.Desktop.Controls"
+             x:Class="RadioPit.Desktop.Views.VisualizerOverlay" x:DataType="vm:PlayerViewModel">
+  <!-- Always dark, like the web's #viz-overlay, whatever the app theme is. -->
+  <ThemeVariantScope RequestedThemeVariant="Dark">
+    <Panel x:Name="Root" Background="#050505">
+      <c:SpectrumView x:Name="Viz" Source="{Binding}" Mode="{Binding FullVizMode}" Adaptive="True" Rotate="True" InnerRadius="0.34"
+                      Margin="48,120,48,64" Tapped="OnVizTapped" DoubleTapped="OnVizDoubleTapped"/>
+
+      <TextBlock Text="{Binding VizNote}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="#80FFFFFF"
+                 IsHitTestVisible="False" IsVisible="{Binding VizNote, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+
+      <!-- what is playing: stays on screen, dimmed -->
+      <StackPanel x:Name="Info" Orientation="Horizontal" Spacing="14" Margin="28,24" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0.85">
+        <Border Width="56" Height="56" CornerRadius="10" ClipToBounds="True" Background="{StaticResource RpAccent}">
+          <Panel>
+            <PathIcon Data="{StaticResource IcNote}" Foreground="White" Width="24" Height="24"/>
+            <Border Background="White" IsVisible="{Binding #art.HasImage}"/>
+            <c:RemoteImage x:Name="art" Url="{Binding CoverUrl}" FallbackUrl="{Binding LogoUrl}" Stretch="UniformToFill" DecodeWidth="112"/>
+          </Panel>
+        </Border>
+        <StackPanel VerticalAlignment="Center" Spacing="2" MaxWidth="720">
+          <TextBlock Text="{Binding Headline}" FontSize="22" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding Artist}" FontSize="15" Foreground="#C8CBE0" TextTrimming="CharacterEllipsis"
+                     IsVisible="{Binding Artist, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+          <TextBlock Text="{Binding StationName}" FontSize="12" Foreground="#8A8FA8" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- controls: fade out with the mouse cursor after a few idle seconds -->
+      <StackPanel x:Name="Controls" Orientation="Horizontal" Spacing="6" Margin="24" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <StackPanel.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.35"/></Transitions></StackPanel.Transitions>
+        <Button Classes="soft" Command="{Binding CycleFullVizModeCommand}" ToolTip.Tip="Change the visualizer (click the picture, ← →)">
+          <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcTune}" Width="14" Height="14"/><TextBlock Text="{Binding FullVizModeName}"/></StackPanel>
+        </Button>
+        <Button Classes="ghost round" Click="OnFullScreenClick" ToolTip.Tip="Full screen (F11, or double-click the picture)">
+          <Panel>
+            <PathIcon Data="{StaticResource IcFullscreen}" IsVisible="{Binding !$parent[Window].((vm:MainViewModel)DataContext).IsFullScreen}"/>
+            <PathIcon Data="{StaticResource IcFullscreenExit}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsFullScreen}"/>
+          </Panel>
+        </Button>
+        <Button Classes="ghost round" Click="OnCloseClick" ToolTip.Tip="Close (Esc)"><PathIcon Data="{StaticResource IcClose}"/></Button>
+      </StackPanel>
+
+      <!-- the mode's name, briefly, after a change -->
+      <Border x:Name="ModeToast" Opacity="0" IsHitTestVisible="False" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28"
+              Background="#99000000" CornerRadius="16" Padding="16,7">
+        <Border.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.25"/></Transitions></Border.Transitions>
+        <TextBlock x:Name="ModeToastText" Foreground="White" FontSize="14"/>
+      </Border>
+    </Panel>
+  </ThemeVariantScope>
+</UserControl>
