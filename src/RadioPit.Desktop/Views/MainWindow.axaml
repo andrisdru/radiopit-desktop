@@ -93,6 +93,7 @@
                           <MenuItem Header="Rename…" Command="{Binding RenameCommand}"/>
                           <MenuItem Header="{Binding IsPublic, Converter={x:Static v:Conv.ShareHeader}}" Command="{Binding ToggleShareCommand}"/>
                           <MenuItem Header="Copy share link" Command="{Binding CopyShareLinkCommand}"/>
+                          <MenuItem Header="Copy M3U link (all stations)" Command="{Binding CopyM3uLinkCommand}"/>
                           <Separator/>
                           <MenuItem Header="Move up" Command="{Binding MoveUpCommand}"/>
                           <MenuItem Header="Move down" Command="{Binding MoveDownCommand}"/>

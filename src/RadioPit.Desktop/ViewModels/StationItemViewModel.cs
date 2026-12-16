@@ -57,6 +57,7 @@ public sealed partial class PlaylistItemViewModel(MainViewModel main, Playlist? 
     [RelayCommand] Task Delete() => main.Library.DeletePlaylistAsync(Playlist!);
     [RelayCommand] Task ToggleShare() => main.Library.ToggleShareAsync(Playlist!);
     [RelayCommand] Task CopyShareLink() => main.Library.CopyShareLinkAsync(Playlist!);
+    [RelayCommand] Task CopyM3uLink() => main.Library.CopyM3uLinkAsync();
     [RelayCommand] Task MoveUp() => main.Library.MovePlaylistAsync(Playlist!, -1);
     [RelayCommand] Task MoveDown() => main.Library.MovePlaylistAsync(Playlist!, +1);
 }

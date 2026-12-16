@@ -194,6 +194,16 @@ public sealed partial class LibraryViewModel(MainViewModel main) : ViewModelBase
         }, "import the playlist");
     }
 
+    /// <summary>
+    /// The web's "Copy Playlist URL": one read-only M3U link for the whole account (https://api.radiopit.fm/playlist/&lt;token&gt;.m3u),
+    /// to open in VLC, Kodi, foobar2000 or mpv. It lists every station, not just the playlist on screen, and anyone who has the link can read the list.
+    /// </summary>
+    [RelayCommand]
+    public Task CopyM3uLinkAsync() =>
+        main.Host.PlaylistToken is { } t
+            ? main.CopyAsync(RadioPitApi.M3uLink(t).ToString(), "M3U link copied — it lists all your stations; open it in VLC, Kodi, foobar2000…")
+            : Task.Run(() => main.ShowToast("The M3U link isn't available yet — try again in a moment."));
+
     [RelayCommand] Task RefreshAsync() => main.TryAsync(() => main.Host.Library.RefreshAsync(), "refresh the library");
 
     [RelayCommand] void ClearFilter() => Filter = "";

@@ -22,6 +22,9 @@
               <MenuItem Header="Find missing logos" Command="{Binding FindMissingLogosCommand}" IsEnabled="{Binding !IsFindingLogos}">
                 <MenuItem.Icon><PathIcon Data="{StaticResource IcSearch}" Width="14" Height="14"/></MenuItem.Icon>
               </MenuItem>
+              <MenuItem Header="Copy M3U link (all stations)" Command="{Binding CopyM3uLinkCommand}" ToolTip.Tip="One link for VLC, Kodi, foobar2000 or mpv. Anyone with it can see your station list.">
+                <MenuItem.Icon><PathIcon Data="{StaticResource IcShare}" Width="14" Height="14"/></MenuItem.Icon>
+              </MenuItem>
               <MenuItem Header="Export as M3U file…" Command="{Binding ExportM3uCommand}">
                 <MenuItem.Icon><PathIcon Data="{StaticResource IcExport}" Width="14" Height="14"/></MenuItem.Icon>
               </MenuItem>
