@@ -6,7 +6,13 @@
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
           <TextBlock Classes="h1" Text="Discover"/>
-          <TextBlock Classes="muted" Text="Search about 60 000 stations from the RadioPit directory."/>
+          <StackPanel Orientation="Horizontal">
+            <TextBlock Classes="muted" Text="Search about 60 000 stations. Station data provided by "/>
+            <Button Classes="ghost" Padding="0" MinHeight="0" Cursor="Hand" Command="{Binding OpenRadioBrowserCommand}" ToolTip.Tip="https://www.radio-browser.info/">
+              <TextBlock Classes="muted" Text="radio-browser.info" TextDecorations="Underline" Foreground="{StaticResource RpAccent}"/>
+            </Button>
+            <TextBlock Classes="muted" Text="."/>
+          </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Button Classes="soft" Content="Top stations" Command="{Binding TopStationsCommand}" ToolTip.Tip="Forget all filters and show the most voted stations"/>
@@ -143,6 +149,8 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <Button Classes="soft" HorizontalAlignment="Center" Margin="0,12" Content="Load more" Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}"/>
+        <TextBlock Classes="faint small" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,8,0,0"
+                   Text="Streams are community-maintained — we can’t guarantee every link is active."/>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

@@ -35,6 +35,9 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
     bool _restoring;
 
     public ObservableCollection<DirectoryItemViewModel> Results { get; } = [];
+
+    /// <summary>The station data comes from the radio-browser.info community directory (mirrored by RadioPit); the page says so and links to it.</summary>
+    [RelayCommand] Task OpenRadioBrowser() => main.OpenLinkAsync("https://www.radio-browser.info/");
     public ObservableCollection<DirectoryFacet> Tags { get; } = [];
     public ObservableCollection<DirectoryFacet> Countries { get; } = [];
     public ObservableCollection<DirectoryFacet> Languages { get; } = [];
