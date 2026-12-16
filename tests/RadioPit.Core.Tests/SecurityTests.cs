@@ -75,3 +75,15 @@ public class ApiKeyHandlingTests
     public void Logger_redacts_uuid_keys() =>
         Assert.DoesNotContain("1b4e28ba", Log.Redact("key=1b4e28ba-2fa1-11d2-883f-0016d3cca427"));
 }
+
+public class UserAgentTests
+{
+    [Fact]
+    public void User_agent_is_name_version_and_os_family_only()
+    {
+        var ua = RadioPit.Core.ClientInfo.UserAgent;
+        Assert.Matches(@"^RadioPitDesktop/\d+\.\d+\.\d+ \((Windows|Linux|macOS|Other)\)$", ua);
+        Assert.DoesNotContain("http", ua, StringComparison.OrdinalIgnoreCase);
+        Assert.True(new HttpClient().DefaultRequestHeaders.UserAgent.TryParseAdd(ua));   // what Http.cs does with it
+    }
+}
