@@ -93,15 +93,33 @@ public sealed partial class LibraryViewModel(MainViewModel main) : ViewModelBase
     }
 
     /// <summary>Move within its playlist; sends the new contiguous orders of that group (docs: sending all is fine).</summary>
-    public async Task MoveAsync(Station s, int delta)
+    public Task MoveAsync(Station s, int delta)
+    {
+        var group = main.Host.Library.Current.Groups().FirstOrDefault(g => g.Stations.Any(x => x.Id == s.Id));
+        if (group is null) return Task.CompletedTask;
+        var i = group.Stations.ToList().FindIndex(x => x.Id == s.Id);
+        return MoveToAsync(s, i + delta);
+    }
+
+    /// <summary>Drag and drop: put <paramref name="s"/> where <paramref name="target"/> is, in the same playlist (other playlists are ignored).</summary>
+    public Task DropOnAsync(string draggedId, Station target)
+    {
+        var lib = main.Host.Library.Current;
+        var group = lib.Groups().FirstOrDefault(g => g.Stations.Any(x => x.Id == target.Id));
+        var moved = group?.Stations.FirstOrDefault(x => x.Id == draggedId);
+        if (group is null || moved is null || moved.Id == target.Id) return Task.CompletedTask;
+        return MoveToAsync(moved, group.Stations.ToList().FindIndex(x => x.Id == target.Id));
+    }
+
+    async Task MoveToAsync(Station s, int j)
     {
         var group = main.Host.Library.Current.Groups().FirstOrDefault(g => g.Stations.Any(x => x.Id == s.Id));
         if (group is null) return;
         var list = group.Stations.ToList();
         var i = list.FindIndex(x => x.Id == s.Id);
-        var j = i + delta;
-        if (j < 0 || j >= list.Count) return;
-        (list[i], list[j]) = (list[j], list[i]);
+        if (j < 0 || j >= list.Count || j == i) return;
+        list.RemoveAt(i);
+        list.Insert(j, s);
         // keep the group's existing order values, just reassign them in the new sequence
         var orders = group.Stations.Select(x => x.Order).OrderBy(o => o).ToList();
         if (orders.Distinct().Count() != orders.Count) orders = Enumerable.Range(0, list.Count).Select(k => (double)(orders.Min() + k)).ToList();

@@ -104,6 +104,24 @@ public sealed partial class HistoryViewModel(MainViewModel main) : ViewModelBase
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private bool _saveHistory = true;
     bool _loadingSetting;
+    List<HistoryItemViewModel> _all = [];
+    /// <summary>All · Web &amp; desktop · Android · Chromecast. The server only knows web, android and cast, and the desktop is recorded as web.</summary>
+    public IReadOnlyList<string> SourceNames { get; } = ["All devices", "Web & desktop", "Android", "Chromecast"];
+    static readonly string?[] SourceKeys = [null, "web", "android", "cast"];
+    [ObservableProperty] private int _sourceIndex;
+    [ObservableProperty] private string _emptyText = "Songs you hear on any device show up here.";
+
+    partial void OnSourceIndexChanged(int value) => ApplyFilter();
+
+    void ApplyFilter()
+    {
+        var key = SourceKeys[Math.Clamp(SourceIndex, 0, SourceKeys.Length - 1)];
+        Items.Clear();
+        foreach (var i in _all.Where(i => key is null || string.Equals(i.Entry.Source ?? "web", key, StringComparison.OrdinalIgnoreCase))) Items.Add(i);
+        IsEmpty = Items.Count == 0;
+        EmptyText = _all.Count > 0 && Items.Count == 0 ? "No songs from this source in the last 7 days." : "Songs you hear on any device show up here.";
+    }
+
 
     [RelayCommand]
     public async Task RefreshAsync()
@@ -115,9 +133,8 @@ public sealed partial class HistoryViewModel(MainViewModel main) : ViewModelBase
             _loadingSetting = true; SaveHistory = s.SaveHistory ?? true; _loadingSetting = false;
             main.Host.History.SaveHistory = SaveHistory;
             var list = await main.Host.Api.GetHistoryAsync();
-            Items.Clear();
-            foreach (var e in list) Items.Add(new HistoryItemViewModel(main, e));
-            IsEmpty = Items.Count == 0;
+            _all = [.. list.Select(e => new HistoryItemViewModel(main, e))];
+            ApplyFilter();
         }
         catch (Exception e) { Log.Warn("history: " + e.Message); main.ShowToast("Couldn't load your history."); }
         finally { IsBusy = false; _loadingSetting = false; }
@@ -134,7 +151,7 @@ public sealed partial class HistoryViewModel(MainViewModel main) : ViewModelBase
     async Task ClearAsync()
     {
         if (!await main.ConfirmAsync("Clear listening history?", "This deletes your “recently heard” list on all your devices.", "Clear history", danger: true)) return;
-        if (await main.TryAsync(() => main.Host.Api.ClearHistoryAsync(), "clear history")) { Items.Clear(); IsEmpty = true; }
+        if (await main.TryAsync(() => main.Host.Api.ClearHistoryAsync(), "clear history")) { _all = []; ApplyFilter(); }
     }
 }
 

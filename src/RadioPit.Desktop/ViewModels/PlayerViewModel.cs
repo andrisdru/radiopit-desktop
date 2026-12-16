@@ -284,9 +284,9 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         else Volume = _beforeMute > 0 ? _beforeMute : 80;
     }
 
-    // ------------------------------------------------------------ sleep timer (web: off → 15 → 30 → 60 min)
+    // ------------------------------------------------------------ sleep timer (off → 15 → 30 → 45 → 60 → 90 min; the web has 15/30/60)
 
-    static readonly int[] SleepPresets = [0, 15, 30, 60];
+    static readonly int[] SleepPresets = [0, 15, 30, 45, 60, 90];
     static readonly TimeSpan SleepFade = TimeSpan.FromSeconds(20);
     int _sleepIdx;
     DateTime? _sleepEnd;

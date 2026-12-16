@@ -10,6 +10,7 @@
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
         <TextBlock Text="Save history" Classes="muted" VerticalAlignment="Center"/>
         <ToggleSwitch IsChecked="{Binding SaveHistory}" ToolTip.Tip="Stored on your account; applies to all your devices"/>
+        <ComboBox ItemsSource="{Binding SourceNames}" SelectedIndex="{Binding SourceIndex}" MinWidth="140" ToolTip.Tip="Show songs heard on one kind of device"/>
         <Button Classes="soft" Command="{Binding RefreshCommand}"><PathIcon Data="{StaticResource IcRefresh}" Width="15" Height="15"/></Button>
         <Button Classes="soft" Content="Clear…" Command="{Binding ClearCommand}"/>
       </StackPanel>
@@ -18,7 +19,7 @@
       <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Margin="0,80,0,0" Spacing="10">
         <PathIcon Data="{StaticResource IcHistory}" Width="44" Height="44" Foreground="{DynamicResource RpFaint}"/>
         <TextBlock Classes="h2" Text="Nothing here yet" HorizontalAlignment="Center"/>
-        <TextBlock Classes="muted" Text="Songs you hear on any device show up here." HorizontalAlignment="Center"/>
+        <TextBlock Classes="muted" Text="{Binding EmptyText}" HorizontalAlignment="Center"/>
       </StackPanel>
       <ScrollViewer>
         <ItemsControl ItemsSource="{Binding Items}" Margin="0,0,12,24">
