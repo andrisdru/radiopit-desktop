@@ -1,7 +1,7 @@
 # Builds the Windows installer (Velopack): Setup.exe, portable zip, update packages, and the
 # FFmpeg corresponding-source archives (GPL-3.0). Upload everything in artifacts/releases.
 #   pwsh build/pack.ps1 [-Version 0.1.0]
-# Needs: .NET 11 SDK, `dotnet tool install -g vpk`.
+# Needs: .NET 11 SDK, `dotnet tool install -g vpk`. Then run build/publish-release.ps1 to put it on the update feed.
 param([string]$Version = "0.1.0")
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -50,6 +50,13 @@ foreach ($s in $sources) {
     if ($top -ne $s.Top) { Remove-Item $cached; throw "$($s.File): unexpected archive content '$top' (expected '$($s.Top)')" }
     Copy-Item $cached (Join-Path $out $s.File) -Force
 }
+
+# Fetch the previous release from the update feed so vpk can build a small delta package against it.
+# Fails harmlessly for the very first release (nothing is published yet).
+$feed = "https://radiopit.fm/desktop/releases/"
+New-Item -ItemType Directory -Force $out | Out-Null
+vpk download http --url $feed --outputDir $out
+if ($LASTEXITCODE) { Write-Warning "No previous release at $feed - building full packages only."; $global:LASTEXITCODE = 0 }
 
 vpk pack --packId RadioPitDesktop --packVersion $Version --runtime win-x64 --packDir $publish --mainExe RadioPit.exe `
     --packTitle "RadioPit Desktop" --packAuthors "RadioPitDesktop" `

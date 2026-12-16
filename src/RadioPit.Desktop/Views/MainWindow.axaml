@@ -76,6 +76,24 @@
             <TextBlock Text="{Binding ConnectionText}" Classes="faint small"/>
           </StackPanel>
 
+          <!-- update available -->
+          <Border DockPanel.Dock="Bottom" IsVisible="{Binding ShowUpdateCard}" Classes="card" Padding="12" Margin="0,10,0,0">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding UpdateTitle}" Classes="h3" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Classes="ghost" Padding="4" VerticalAlignment="Top" ToolTip.Tip="Not now" Command="{Binding DismissUpdateCommand}" IsVisible="{Binding !IsUpdating}">
+                  <PathIcon Data="{StaticResource IcClose}" Width="12" Height="12"/>
+                </Button>
+              </Grid>
+              <Button Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Update and restart"
+                      Command="{Binding InstallUpdateCommand}" IsVisible="{Binding !IsUpdating}"/>
+              <StackPanel Spacing="4" IsVisible="{Binding IsUpdating}">
+                <ProgressBar Minimum="0" Maximum="100" Value="{Binding UpdateProgress}"/>
+                <TextBlock Text="{Binding UpdateStatus}" Classes="faint small"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
           <DockPanel Margin="0,26,0,0">
             <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,0,0,6">
               <TextBlock Text="PLAYLISTS" Classes="caps" VerticalAlignment="Center"/>

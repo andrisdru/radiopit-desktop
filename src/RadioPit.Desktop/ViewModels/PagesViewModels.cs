@@ -361,6 +361,24 @@ public sealed partial class SettingsViewModel : ViewModelBase
     public string VersionText => $"RadioPit Desktop {ClientInfo.Version} · {AudioEngine.Version} · .NET {Environment.Version}";
     public string DeviceName => _main.Host.Registration().Name;
 
+    [ObservableProperty] private string _updateCheckText = "";
+    [ObservableProperty] private bool _checkingForUpdates;
+
+    [RelayCommand]
+    async Task CheckForUpdatesAsync()
+    {
+        if (CheckingForUpdates) return;
+        if (!_main.Host.Updates.IsSupported) { UpdateCheckText = "Updates work in the installed version of RadioPit Desktop."; return; }
+        CheckingForUpdates = true; UpdateCheckText = "Checking…";
+        try
+        {
+            var v = await _main.CheckForUpdateAsync();
+            UpdateCheckText = v is null ? "You have the latest version." : $"Version {v} is available — use the Update button in the sidebar.";
+            if (v is not null) _main.UpdateDismissed = false;
+        }
+        finally { CheckingForUpdates = false; }
+    }
+
     public SettingsViewModel(MainViewModel main)
     {
         _main = main;

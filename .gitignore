@@ -6,3 +6,4 @@ TestResults/
 .playwright-mcp/
 *.log
 artifacts/
+.claude/

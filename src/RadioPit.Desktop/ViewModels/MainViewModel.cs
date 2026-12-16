@@ -33,6 +33,66 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string _selectedPlaylistKey = "*";
     [ObservableProperty] private bool _isDarkTheme = true;
     [ObservableProperty] private bool _isFullScreen;
+
+    // ---------------------------------------------------- app updates (Velopack, feed on radiopit.fm)
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowUpdateCard))] private string? _updateVersion;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowUpdateCard))] private bool _updateDismissed;
+    [ObservableProperty] private bool _isUpdating;
+    [ObservableProperty] private int _updateProgress;
+    [ObservableProperty] private string _updateStatus = "";
+    public bool ShowUpdateCard => UpdateVersion is not null && (!UpdateDismissed || IsUpdating);
+    public string UpdateTitle => UpdateVersion is null ? "" : $"Version {UpdateVersion} is available";
+    /// <summary>Set by the app: shuts RadioPit down the normal way (audio released, tray icon removed).</summary>
+    public Func<Task>? QuitAction { get; set; }
+
+    partial void OnUpdateVersionChanged(string? value) => OnPropertyChanged(nameof(UpdateTitle));
+    partial void OnIsUpdatingChanged(bool value) => OnPropertyChanged(nameof(ShowUpdateCard));
+
+    [RelayCommand] void DismissUpdate() => UpdateDismissed = true;
+
+    /// <summary>Asks the server for a newer version and shows the sidebar card if there is one. Returns the version or null.</summary>
+    public async Task<string?> CheckForUpdateAsync()
+    {
+        if (IsUpdating) return UpdateVersion;
+        var v = await Host.Updates.CheckAsync();
+        if (v is not null && v != UpdateVersion) { UpdateVersion = v; UpdateDismissed = false; }
+        return v;
+    }
+
+    /// <summary>First check shortly after start, then every few hours: the app often stays open in the tray for days.</summary>
+    async Task UpdateLoopAsync()
+    {
+        if (!Host.Updates.IsSupported) return;
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        while (true)
+        {
+            await CheckForUpdateAsync();
+            await Task.Delay(TimeSpan.FromHours(6));
+        }
+    }
+
+    [RelayCommand]
+    async Task InstallUpdateAsync()
+    {
+        if (IsUpdating || UpdateVersion is null) return;
+        IsUpdating = true; UpdateProgress = 0; UpdateStatus = "Downloading…";
+        if (!await Host.Updates.DownloadAsync(p => Ui.Post(() => UpdateProgress = p)))
+        {
+            IsUpdating = false;
+            ShowToast("Couldn't download the update. Check your connection and try again.");
+            return;
+        }
+        UpdateProgress = 100; UpdateStatus = "Restarting…";
+        if (QuitAction is null || !Host.Updates.ApplyOnExit())
+        {
+            IsUpdating = false;
+            ShowToast("Couldn't start the update. Please try again.");
+            return;
+        }
+        // The updater waits for this process to end, installs, and starts the new version.
+        await QuitAction();
+    }
     /// <summary>Set by the window.</summary>
     public Action? ToggleFullScreenAction { get; set; }
     [RelayCommand] void ToggleFullScreen() => ToggleFullScreenAction?.Invoke();
@@ -98,6 +158,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
         catch (Exception e) { Log.Error("init", e); }
         finally { IsStarting = false; }
+        _ = UpdateLoopAsync();
     }
 
     void UpdateConnection(SocketStatus s)

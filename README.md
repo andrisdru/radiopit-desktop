@@ -50,6 +50,23 @@ dotnet tool install -g vpk
 pwsh build/pack.ps1 -Version 0.1.0   # → artifacts/releases: Setup.exe, portable zip
 ```
 
+### Releasing an update
+
+Installed copies check `https://radiopit.fm/desktop/releases/` on start (after ~10 s) and every 6 hours; when a newer
+version is there, a card in the sidebar offers **Update and restart**. Settings → About has a manual **Check for updates**.
+Nothing is checked when running from `dotnet run`.
+
+```powershell
+pwsh build/pack.ps1 -Version 0.1.1        # fetches the previous release first, so a small delta package is built too
+pwsh build/publish-release.ps1 -WhatIf    # lists what would be uploaded
+pwsh build/publish-release.ps1            # uploads packages first, releases.win.json last
+```
+
+The feed is a plain static folder served over HTTPS; `publish-release.ps1` uploads to it over ssh. Set
+`RADIOPIT_RELEASE_HOST` (`user@host`) and `RADIOPIT_RELEASE_DIR` first, or pass `-RemoteHost` / `-RemoteDir`.
+The version must go up with every release (SemVer); installs older than the first release containing the updater
+have to be reinstalled once by hand.
+
 ## Licence
 
 RadioPit Desktop is free software under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).

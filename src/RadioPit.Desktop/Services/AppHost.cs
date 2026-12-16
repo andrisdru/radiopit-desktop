@@ -46,6 +46,7 @@ public sealed class AppHost : IAsyncDisposable
     public event Action<string>? Toast;
     public event Action<string>? AccountThemeChanged;
     public CastService Cast { get; }
+    public UpdateService Updates { get; } = new();
 
     public AppHost()
     {

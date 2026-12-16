@@ -37,7 +37,7 @@ public partial class App : Application
         {
             Host = new AppHost();
             ApplyTheme(Host.Settings.Theme);
-            _vm = new MainViewModel(Host);
+            _vm = new MainViewModel(Host) { QuitAction = QuitAsync };
             _window = new MainWindow { DataContext = _vm };
             _vm.IsDarkTheme = ActualThemeVariant == ThemeVariant.Dark;
             ActualThemeVariantChanged += (_, _) => _vm.IsDarkTheme = ActualThemeVariant == ThemeVariant.Dark;
