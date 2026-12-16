@@ -51,35 +51,59 @@ public sealed class SampleTap
     }
 }
 
-/// <summary>Log-spaced spectrum bars from a SampleTap (radix-2 FFT, Hann window, smoothed).</summary>
-public sealed class SpectrumAnalyzer(int bars = 48, int fftSize = 2048)
+/// <summary>
+/// Log-spaced spectrum levels (0..1) from a SampleTap: Hann window + radix-2 FFT, mean magnitude per
+/// band (interpolated where a band is narrower than one FFT bin), a gentle tilt so highs are visible,
+/// and a power curve like the web's. Raw — no smoothing here; <see cref="SpectrumSmoother"/> does that,
+/// once, over time.
+/// </summary>
+public sealed class SpectrumAnalyzer(int bands = 64, int fftSize = 2048)
 {
+    const double FloorDb = -70, TiltDbPerOctave = 2.5, Curve = 1.35;
     readonly float[] _samples = new float[fftSize];
     readonly Complex[] _fft = new Complex[fftSize];
-    readonly float[] _bars = new float[bars];
+    readonly double[] _mag = new double[fftSize / 2 + 2];
+    readonly float[] _levels = new float[bands];
     readonly float[] _window = Enumerable.Range(0, fftSize).Select(i => (float)(0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (fftSize - 1)))).ToArray();
-    public int BarCount => bars;
+    public int BandCount => bands;
+    /// <summary>The mono samples the last <see cref="Compute"/> analysed (oldest first) — for waveform drawing.</summary>
+    public ReadOnlySpan<float> Samples => _samples;
 
     public float[] Compute(SampleTap tap)
     {
         tap.CopyLatest(_samples);
         for (var i = 0; i < fftSize; i++) _fft[i] = new Complex(_samples[i] * _window[i], 0);
         Fft(_fft);
+        for (var i = 0; i < _mag.Length - 1; i++) _mag[i] = _fft[Math.Min(i, fftSize - 1)].Magnitude;
+        _mag[^1] = _mag[^2];
         var rate = Math.Max(8000, tap.SampleRate);
-        double fMin = 40, fMax = Math.Min(16000, rate / 2.0);
-        for (var b = 0; b < bars; b++)
+        double fMin = 60, fMax = Math.Min(14000, rate / 2.1);
+        for (var b = 0; b < bands; b++)
         {
-            var f0 = fMin * Math.Pow(fMax / fMin, (double)b / bars);
-            var f1 = fMin * Math.Pow(fMax / fMin, (double)(b + 1) / bars);
-            int i0 = Math.Clamp((int)(f0 * fftSize / rate), 1, fftSize / 2 - 1);
-            int i1 = Math.Clamp((int)(f1 * fftSize / rate), i0 + 1, fftSize / 2);
-            double mag = 0;
-            for (var i = i0; i < i1; i++) mag = Math.Max(mag, _fft[i].Magnitude);
-            var db = 20 * Math.Log10(mag / (fftSize / 4.0) + 1e-9);
-            var v = (float)Math.Clamp((db + 60) / 60, 0, 1);
-            _bars[b] = v > _bars[b] ? v : _bars[b] * 0.82f + v * 0.18f; // fast attack, slow decay
+            var f0 = fMin * Math.Pow(fMax / fMin, (double)b / bands);
+            var f1 = fMin * Math.Pow(fMax / fMin, (double)(b + 1) / bands);
+            var fc = Math.Sqrt(f0 * f1);
+            double p0 = f0 * fftSize / rate, p1 = f1 * fftSize / rate;
+            double mag;
+            if (p1 - p0 < 1.5)
+            {
+                // Narrower than a bin: read between the two nearest bins instead of repeating one.
+                var pc = Math.Clamp((p0 + p1) / 2, 1, fftSize / 2 - 1);
+                var lo = (int)pc; var fr = pc - lo;
+                mag = _mag[lo] * (1 - fr) + _mag[lo + 1] * fr;
+            }
+            else
+            {
+                int i0 = Math.Clamp((int)Math.Ceiling(p0), 1, fftSize / 2 - 1), i1 = Math.Clamp((int)Math.Floor(p1), i0, fftSize / 2 - 1);
+                double sum = 0;
+                for (var i = i0; i <= i1; i++) sum += _mag[i];
+                mag = sum / (i1 - i0 + 1);
+            }
+            var db = 20 * Math.Log10(mag / (fftSize / 4.0) + 1e-9) + TiltDbPerOctave * Math.Log2(fc / 1000);
+            var v = Math.Clamp((db - FloorDb) / -FloorDb, 0, 1);
+            _levels[b] = (float)Math.Pow(v, Curve);
         }
-        return _bars;
+        return _levels;
     }
 
     static void Fft(Complex[] a)

@@ -15,7 +15,7 @@ namespace RadioPit.Desktop.ViewModels;
 public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
 {
     readonly MainViewModel _main;
-    readonly SpectrumAnalyzer _analyzer = new(40);
+    readonly SpectrumEngine _spectrum = new();
     PlaybackSnapshot _snap;
     DateTime _lastRemoteVolume;
     bool _suppressVolume;
@@ -79,12 +79,16 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         }
     }
 
-    public float[]? GetBars()
+    /// <summary>One shared spectrum for every visualizer view (player bar, Now Playing, full screen).</summary>
+    public SpectrumEngine? GetFrame()
     {
-        if (IsRemoteTarget || IsCasting || !IsPlaying) return null;
-        var tap = _main.Host.Player.Tap;
-        return tap is null ? null : _analyzer.Compute(tap);
+        var live = !IsRemoteTarget && !IsCasting && IsPlaying;
+        _spectrum.Update(live ? _main.Host.Player.Tap : null, live, System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency);
+        return _spectrum;
     }
+
+    /// <summary>Why the visualizer is flat, when it is not simply because nothing plays.</summary>
+    public string? VizNote => IsRemoteTarget ? $"Audio is playing on {TargetName}" : IsCasting ? $"Audio is playing on {TargetName}" : null;
 
     // ------------------------------------------------------------ state
 
