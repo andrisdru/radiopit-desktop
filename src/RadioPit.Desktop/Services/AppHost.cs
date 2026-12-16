@@ -67,7 +67,7 @@ public sealed class AppHost : IAsyncDisposable
         Sinks = new WasapiSinkFactory();
         var resolver = new StreamResolver(Http.CreateUntrustedClient(TimeSpan.FromSeconds(15)));
         Player = new PlaybackController(new AudioEngine(), Sinks, resolver, Api, Settings, SaveSettings);
-        Cast = new CastService(resolver);
+        Cast = new CastService(resolver, Api, untrusted, () => History.SaveHistory, () => Settings.ProxyStreams);
         try { Media = new MediaControls(); } catch (Exception e) { Log.Warn("SMTC unavailable: " + e.Message); }
 
         Socket = new RadioPitSocket(() => _key is not null && Settings.UserId is not null ? (_key, Settings.UserId) : null);

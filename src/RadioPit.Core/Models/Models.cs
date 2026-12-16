@@ -95,3 +95,6 @@ public sealed record DirectoryFacet
     [JsonPropertyName("iso_3166_1")] public string? Iso3166_1 { get; init; }
     public override string ToString() => Name;
 }
+
+/// <summary>POST /api/history/cast-ticket: lets the Chromecast receiver write song history by itself for a day.</summary>
+public sealed record CastTicket(string Ticket, DateTimeOffset ExpiresAt);

@@ -94,6 +94,10 @@ public sealed class RadioPitApi(HttpClient http)
         return input.All(c => char.IsLetterOrDigit(c) || c is '-' or '_') ? input : null;
     }
 
+    /// <summary>For a Chromecast session: the TV records song titles itself with this ticket (valid for a day; only adds history rows).</summary>
+    public Task<CastTicket> CreateCastTicketAsync(CancellationToken ct = default) =>
+        Send<CastTicket>(HttpMethod.Post, "api/history/cast-ticket", new { }, ct);
+
     public Task<string> GetM3uAsync(string playlistToken, CancellationToken ct = default) =>
         Http.GetStringAsync($"playlist/{Esc(playlistToken)}", ct);
 
