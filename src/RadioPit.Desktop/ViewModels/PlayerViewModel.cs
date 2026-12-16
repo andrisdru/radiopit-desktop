@@ -29,6 +29,8 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
     [ObservableProperty] private bool _isPlaying;
     [ObservableProperty] private bool _isConnecting;
     [ObservableProperty] private bool _isError;
+    /// <summary>The stream dropped and is being retried automatically (shows "Retry now").</summary>
+    [ObservableProperty] private bool _isReconnecting;
     [ObservableProperty] private string? _statusText;
     [ObservableProperty] private string? _qualityText;
     [ObservableProperty] private string? _formatText;
@@ -117,6 +119,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         IsPlaying = s.State == PlayerStates.Playing;
         IsConnecting = s.State == PlayerStates.Connecting;
         IsError = s.State == PlayerStates.Error;
+        IsReconnecting = s.Reconnecting && IsConnecting;
         Title = s.Title;
         var (artist, song) = s.Title is null ? (null, null) : PlaylistParsers.SplitTitle(s.Title);
         Artist = artist; Song = s.Title is null ? null : song;
@@ -125,7 +128,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         Notice = s.Notice;
         StatusText = s.State switch
         {
-            PlayerStates.Connecting => "Connecting…",
+            PlayerStates.Connecting => s.Reconnecting ? "Reconnecting…" : "Connecting…",
             PlayerStates.Error => s.Error,
             PlayerStates.Playing when s.Title is null => "Live",
             PlayerStates.Stopped when st is not null => "Stopped",
@@ -237,6 +240,8 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         if (IsCasting) { _ = _main.Host.Cast.StopPlaybackAsync(); return; }
         if (!IsRemoteTarget) _main.Host.Player.Stop(); else _ = TogglePlayAsync();
     }
+    /// <summary>"Retry now" while a dropped stream is being retried: skip the wait.</summary>
+    [RelayCommand] void RetryNow() => _main.Host.Player.RetryNow();
     [RelayCommand] Task NextAsync() => StepAsync(+1);
     [RelayCommand] Task PreviousAsync() => StepAsync(-1);
 
@@ -377,7 +382,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         CoverUrl = null; Title = null; Artist = null; Song = null;
         IsPlaying = _remoteState?.State == PlayerStates.Playing;
         IsConnecting = _remoteState?.State == PlayerStates.Connecting;
-        IsError = _remoteState?.State == PlayerStates.Error;
+        IsError = _remoteState?.State == PlayerStates.Error; IsReconnecting = false;
         StatusText = $"on {TargetName}" + (_remoteState?.Output is { } o ? $" · {o}" : "");
         QualityText = st is null ? null : Ui.Quality(st.Codec, st.Bitrate, st.Lossless);
         FormatText = null; ViaProxy = false; Notice = null;
@@ -474,7 +479,7 @@ public sealed partial class PlayerViewModel : ViewModelBase, ISpectrumSource
         LogoUrl = st?.IconUrl;
         CoverUrl = null; Title = null; Artist = null; Song = null;
         IsPlaying = cast.IsPlaying;
-        IsError = false;
+        IsError = false; IsReconnecting = false;
         TargetName = cast.Device?.Name ?? "Chromecast";
         StatusText = IsConnecting ? StatusText : $"on {TargetName} (Chromecast)";
         QualityText = st is null ? null : Ui.Quality(st.Codec, st.Bitrate, st.Lossless);

@@ -138,7 +138,11 @@ public sealed class AppHost : IAsyncDisposable
         try { await Library.RefreshAsync(); } catch (Exception e) { Log.Warn("library: " + e.Message); }
         _ = RefreshServerSettingsAsync();
         var last = Library.Current.FindStation(Settings.LastStationId);
-        if (last is not null) Player.SelectStation(last);
+        if (last is not null)
+        {
+            Player.SelectStation(last);
+            if (Settings.AutoPlayOnStart) _ = Player.PlayAsync(last);
+        }
     }
 
     public async Task RefreshServerSettingsAsync()

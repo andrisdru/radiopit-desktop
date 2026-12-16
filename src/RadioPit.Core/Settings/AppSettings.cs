@@ -28,6 +28,10 @@ public sealed class AppSettings
     /// <summary>The full-screen visualizer: bars | mirror | circle | wave | line. Local only, like the web (the account setting only knows bars, line, off).</summary>
     public string FullVizMode { get; set; } = "bars";
     public bool ShowVisualizer { get; set; } = true;
+    /// <summary>Play every station through RadioPit's proxy (/proxy, /hls-proxy). Off by default, like Android's "Play through proxy".</summary>
+    public bool ProxyStreams { get; set; }
+    /// <summary>Start playing the last station when the app starts (otherwise it is only selected).</summary>
+    public bool AutoPlayOnStart { get; set; }
     public HashSet<string> ProxyStations { get; set; } = [];
     public List<string> RecentStations { get; set; } = [];
     public double WindowWidth { get; set; } = 1180;

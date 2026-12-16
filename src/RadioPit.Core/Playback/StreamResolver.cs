@@ -13,6 +13,20 @@ public sealed class StreamResolver(HttpClient untrusted)
     public static Uri ProxyUrl(string streamUrl, bool hls) =>
         new(ClientInfo.WebBase, (hls ? "hls-proxy?url=" : "proxy?url=") + Uri.EscapeDataString(streamUrl));
 
+    /// <summary>
+    /// "Play through proxy": nothing is contacted from this PC, so the station never sees the listener's address.
+    /// Only the scheme and a literal IP are checked here; RadioPit's /proxy unwraps .pls/.m3u, follows redirects
+    /// and refuses private addresses itself. HLS is recognised by its address only (.m3u8).
+    /// </summary>
+    public ResolvedStream ResolveForProxy(string url)
+    {
+        if (!UrlGuard.TryParse(url, out var uri))
+            throw new BlockedUrlException("This station's address is not an http or https link.");
+        var blocked = UrlGuard.CheckLiteral(uri);
+        if (blocked is not null) throw new BlockedUrlException(blocked);
+        return new ResolvedStream(uri, PlaylistParsers.LooksLikeHls(uri, null), ViaProxy: true);
+    }
+
     public async Task<ResolvedStream> ResolveAsync(string url, CancellationToken ct)
     {
         if (!UrlGuard.TryParse(url, out var uri))

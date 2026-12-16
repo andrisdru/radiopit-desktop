@@ -18,7 +18,8 @@ public sealed record PlaybackSnapshot(
     string? Notice,            // e.g. "Bit-perfect unavailable…"
     string? Codec,
     int? BitrateKbps,
-    bool TruncationDetected);
+    bool TruncationDetected,
+    bool Reconnecting = false);   // the stream dropped and is being retried (state is "connecting")
 
 /// <summary>
 /// Orchestrates playing a station (docs ch. 5): resolve + guard → direct → proxy fallback (remembered),
@@ -43,6 +44,12 @@ public sealed class PlaybackController : IDisposable
     bool _viaProxy, _decoderGaveTitle;
     NegotiatedPath? _path;
     float _volume;
+    // Reconnecting: a dropped stream is retried with backoff until it is stable again or ten minutes have passed.
+    bool _reconnecting;
+    DateTime? _outageStart;
+    int _attempt;
+    CancellationTokenSource? _retryCts;
+    DateTime _lastRetryNow;
 
     public event Action<PlaybackSnapshot>? Changed;
     public event Action<Station, string>? TitleChanged;
@@ -58,6 +65,7 @@ public sealed class PlaybackController : IDisposable
         _engine.IcyTitle += t => { _decoderGaveTitle = true; _poller.Stop(); SetTitle(t, fromDecoder: true); };
         _engine.PathNegotiated += p => { _path = p; Raise(); };
         _engine.SetEqualizer(settings.EqOn, settings.EqGains);
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
     }
 
     public AudioEngine Engine => _engine;
@@ -68,11 +76,15 @@ public sealed class PlaybackController : IDisposable
     public int Volume => (int)Math.Round(_volume * 100);
 
     public PlaybackSnapshot Snapshot() => new(_station, _state, _error, _title, _viaProxy, _path, _notice, _codec, _bitrate,
-        _engine.Sink?.TruncationDetected ?? false);
+        _engine.Sink?.TruncationDetected ?? false, _reconnecting);
 
     public Task PlayAsync(Station station) => PlayInternalAsync(station, forceShared: false);
 
-    async Task PlayInternalAsync(Station station, bool forceShared)
+    /// <summary>
+    /// <paramref name="retry"/> = an automatic reconnect of a dropped stream, not a new choice of station: the song
+    /// title stays, the station is not pushed to the recent list again, and a failure schedules the next try.
+    /// </summary>
+    async Task PlayInternalAsync(Station station, bool forceShared, bool retry = false)
     {
         CancellationTokenSource cts;
         int gen;
@@ -81,23 +93,31 @@ public sealed class PlaybackController : IDisposable
             _playCts?.Cancel();
             _playCts = cts = new CancellationTokenSource();
             gen = ++_generation;
+            _retryCts?.Cancel(); _retryCts = null;
         }
         _poller.Stop();
-        _station = station; _title = null; _error = null; _codec = station.Codec; _bitrate = station.Bitrate;
+        _engine.StateChanged -= WatchWhilePlaying;
+        if (!retry) { _title = null; ResetOutage(); }
+        _station = station; _error = null; _codec = station.Codec; _bitrate = station.Bitrate;
         _path = null; _decoderGaveTitle = false;
         if (!forceShared) _notice = null;
         _state = PlayerStates.Connecting;
         Raise();
-        _settings.LastStationId = station.Id;
-        _settings.PushRecent(station.Id);
-        _saveSettings();
+        if (!retry)
+        {
+            _settings.LastStationId = station.Id;
+            _settings.PushRecent(station.Id);
+            _saveSettings();
+        }
 
         var bitPerfect = BitPerfectActive && !forceShared;
-        var useProxyFirst = _settings.ProxyStations.Contains(station.Id);
+        // "Play through proxy" (settings): every station goes via RadioPit's proxy and nothing is contacted from this PC.
+        var forceProxy = _settings.ProxyStreams;
+        var useProxyFirst = forceProxy || _settings.ProxyStations.Contains(station.Id);
         try
         {
             ResolvedStream resolved;
-            try { resolved = await _resolver.ResolveAsync(station.Url, cts.Token); }
+            try { resolved = forceProxy ? _resolver.ResolveForProxy(station.Url) : await _resolver.ResolveAsync(station.Url, cts.Token); }
             catch (BlockedUrlException e) { Fail(gen, e.Message); return; }
             if (cts.IsCancellationRequested) return;
 
@@ -106,7 +126,7 @@ public sealed class PlaybackController : IDisposable
                 var outcome = await TryPlayAsync(resolved.Uri, resolved.IsHls, bitPerfect, gen, cts.Token);
                 if (outcome == Outcome.Ok) { AfterStart(station, viaProxy: false, gen, cts.Token); return; }
                 if (outcome == Outcome.Cancelled) return;
-                if (outcome == Outcome.FormatRejected) { await FallbackToShared(station, gen); return; }
+                if (outcome == Outcome.FormatRejected) { await FallbackToShared(station, gen, retry); return; }
                 Log.Info($"Direct play failed for station {station.Id}; trying proxy");
             }
 
@@ -115,28 +135,32 @@ public sealed class PlaybackController : IDisposable
             var viaProxy = await TryPlayAsync(proxyUri, resolved.IsHls, bitPerfect, gen, cts.Token);
             if (viaProxy == Outcome.Ok)
             {
-                if (_settings.ProxyStations.Add(station.Id)) _saveSettings();
+                if (!forceProxy && _settings.ProxyStations.Add(station.Id)) _saveSettings();
                 AfterStart(station, viaProxy: true, gen, cts.Token);
                 return;
             }
             if (viaProxy == Outcome.Cancelled) return;
-            if (viaProxy == Outcome.FormatRejected) { await FallbackToShared(station, gen); return; }
-            if (useProxyFirst && _settings.ProxyStations.Remove(station.Id)) _saveSettings(); // maybe direct works again next time
-            Fail(gen, "This station isn't responding. It may be offline or have moved.");
+            if (viaProxy == Outcome.FormatRejected) { await FallbackToShared(station, gen, retry); return; }
+            if (!forceProxy && useProxyFirst && _settings.ProxyStations.Remove(station.Id)) _saveSettings(); // maybe direct works again next time
+            // With "Play through proxy" on, a failure is not retried directly: the user chose not to contact stations from this PC.
+            var msg = forceProxy
+                ? "RadioPit's proxy couldn't open this station. It may be offline or have moved."
+                : "This station isn't responding. It may be offline or have moved.";
+            if (retry) ScheduleReconnect(gen, msg); else Fail(gen, msg);
         }
         catch (OperationCanceledException) { }
         catch (Exception e)
         {
             Log.Error("play", e);
-            Fail(gen, "Playback failed: " + e.Message);
+            if (retry) ScheduleReconnect(gen, "Playback failed: " + e.Message); else Fail(gen, "Playback failed: " + e.Message);
         }
     }
 
-    async Task FallbackToShared(Station station, int gen)
+    async Task FallbackToShared(Station station, int gen, bool retry)
     {
         if (gen != _generation) return;
         _notice = "Bit-perfect unavailable on this device for this stream's format — playing in normal mode.";
-        await PlayInternalAsync(station, forceShared: true);
+        await PlayInternalAsync(station, forceShared: true, retry);
     }
 
     enum Outcome { Ok, Failed, FormatRejected, Cancelled }
@@ -183,8 +207,14 @@ public sealed class PlaybackController : IDisposable
         if (gen != _generation) return;
         _viaProxy = viaProxy;
         _state = PlayerStates.Playing;
+        _reconnecting = false;
         Raise();
         _engine.StateChanged += WatchWhilePlaying;
+        // Playing for a while counts as recovered: the next drop starts again with the short delay.
+        _ = Task.Delay(ReconnectPolicy.StableAfter, ct).ContinueWith(t =>
+        {
+            if (!t.IsCanceled && gen == _generation && _state == PlayerStates.Playing) { _outageStart = null; _attempt = 0; }
+        }, TaskScheduler.Default);
 
         // Titles: through the proxy ICY metadata is stripped → poll the API right away;
         // direct → give the decoder 8 s to produce one first.
@@ -206,9 +236,57 @@ public sealed class PlaybackController : IDisposable
         if (ev is EngineEvent.Error or EngineEvent.Ended && _state == PlayerStates.Playing)
         {
             _engine.StateChanged -= WatchWhilePlaying;
-            var gen = _generation;
-            Fail(gen, msg ?? "The stream ended.");
+            ScheduleReconnect(_generation, msg ?? "The stream ended.");
         }
+    }
+
+    void ResetOutage() { _reconnecting = false; _outageStart = null; _attempt = 0; }
+
+    /// <summary>The stream dropped (or a retry failed): wait, then try again — until it is stable or ReconnectPolicy.GiveUpAfter has passed.</summary>
+    void ScheduleReconnect(int gen, string reason)
+    {
+        if (gen != _generation || _station is not { } station) return;
+        var now = DateTime.UtcNow;
+        _outageStart ??= now;
+        if (ReconnectPolicy.ShouldGiveUp(_outageStart.Value, now))
+        {
+            Fail(gen, "The stream is offline. RadioPit kept trying for 10 minutes — check the station or your connection.");
+            return;
+        }
+        _engine.StateChanged -= WatchWhilePlaying;
+        _poller.Stop();
+        _engine.Stop();
+        _reconnecting = true;
+        _state = PlayerStates.Connecting;
+        _error = null;
+        var delay = ReconnectPolicy.DelayFor(_attempt++);
+        Log.Info($"Stream dropped ({reason}); reconnecting in {delay.TotalSeconds:0} s (attempt {_attempt})");
+        Raise();
+        CancellationTokenSource rc;
+        lock (_gate) { _retryCts?.Cancel(); _retryCts = rc = new CancellationTokenSource(); }
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(delay, rc.Token); } catch (OperationCanceledException) { return; }
+            if (gen != _generation) return;
+            await PlayInternalAsync(station, forceShared: false, retry: true);
+        });
+    }
+
+    /// <summary>"Retry now" while reconnecting: skip the wait and start over with the short delays.</summary>
+    public void RetryNow()
+    {
+        if (!_reconnecting || _station is not { } station) return;
+        var now = DateTime.UtcNow;
+        if (now - _lastRetryNow < ReconnectPolicy.RetryNowMinGap) return;
+        _lastRetryNow = now;
+        _attempt = 0;
+        _ = PlayInternalAsync(station, forceShared: false, retry: true);
+    }
+
+    // The network coming back is the best moment to try again, whatever the timer says.
+    void OnNetworkChanged(object? sender, System.Net.NetworkInformation.NetworkAvailabilityEventArgs e)
+    {
+        if (e.IsAvailable && _reconnecting) RetryNow();
     }
 
     void UpdateTrackInfo(Station station, int gen)
@@ -245,6 +323,7 @@ public sealed class PlaybackController : IDisposable
         _engine.StateChanged -= WatchWhilePlaying;
         _poller.Stop();
         _engine.Stop();
+        ResetOutage();
         _state = PlayerStates.Error;
         _error = message;
         Raise();
@@ -252,7 +331,8 @@ public sealed class PlaybackController : IDisposable
 
     public void Stop()
     {
-        lock (_gate) { _playCts?.Cancel(); _playCts = null; _generation++; }
+        lock (_gate) { _playCts?.Cancel(); _playCts = null; _generation++; _retryCts?.Cancel(); _retryCts = null; }
+        ResetOutage();
         _engine.StateChanged -= WatchWhilePlaying;
         _poller.Stop();
         _engine.Stop();
@@ -312,6 +392,7 @@ public sealed class PlaybackController : IDisposable
 
     public void Dispose()
     {
+        System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged -= OnNetworkChanged;
         Stop();
         _engine.Dispose();
     }

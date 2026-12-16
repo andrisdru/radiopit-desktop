@@ -57,6 +57,16 @@ public static class UrlGuard
         return false;
     }
 
+
+    /// <summary>Scheme and literal-address check only — no DNS, no network. For proxy mode, where the proxy does the rest.</summary>
+    public static string? CheckLiteral(Uri uri)
+    {
+        if (!IsAllowedScheme(uri)) return "Only http and https addresses can be played.";
+        if (uri.IsLoopback) return "Local addresses are not allowed.";
+        if (IPAddress.TryParse(uri.IdnHost.Trim('[', ']'), out var literal) && !IsPublic(literal))
+            return "This address points into a local or private network and was blocked.";
+        return null;
+    }
     /// <summary>Scheme check plus DNS resolution: every address the host resolves to must be public.</summary>
     public static async Task<string?> CheckAsync(Uri uri, CancellationToken ct = default)
     {

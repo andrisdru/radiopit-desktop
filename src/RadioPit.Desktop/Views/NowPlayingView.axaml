@@ -56,6 +56,8 @@
         </StackPanel>
         <TextBlock Text="{Binding StatusText}" Classes="muted" IsVisible="{Binding StatusText, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap"
                    Foreground="{Binding IsError, Converter={x:Static v:Conv2.ErrorBrush}}"/>
+        <Button Classes="soft" HorizontalAlignment="Left" Content="Retry now" Command="{Binding RetryNowCommand}" IsVisible="{Binding IsReconnecting}"
+                ToolTip.Tip="Try to reconnect right away"/>
         <WrapPanel Margin="0,4,0,0">
           <Border Classes="badge" Margin="0,0,6,6" IsVisible="{Binding BadgeText, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding BadgeTip}"><TextBlock Text="{Binding BadgeText}"/></Border>
           <Border Classes="chip" Margin="0,0,6,6" IsVisible="{Binding QualityText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Text="{Binding QualityText}" FontSize="11" Classes="muted"/></Border>

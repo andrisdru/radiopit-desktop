@@ -462,6 +462,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] private AudioOutputDevice? _output;
     [ObservableProperty] private bool _bitPerfect;
+    [ObservableProperty] private bool _proxyStreams;
+    [ObservableProperty] private bool _autoPlayOnStart;
     [ObservableProperty] private bool _eqOn;
     [ObservableProperty] private bool _coverArt;
     [ObservableProperty] private bool _closeToTray;
@@ -494,6 +496,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
         Outputs.Add(new AudioOutputDevice("", "System default", false));
         foreach (var d in _main.Host.Sinks.ListDevices()) Outputs.Add(d);
         Output = Outputs.FirstOrDefault(o => o.Id == (s.OutputDeviceId ?? "")) ?? Outputs[0];
+        ProxyStreams = s.ProxyStreams; AutoPlayOnStart = s.AutoPlayOnStart;
         BitPerfect = s.BitPerfect; EqOn = s.EqOn; CoverArt = s.CoverArt; CloseToTray = s.CloseToTray;
         MinimizeToTray = s.MinimizeToTray; StartMinimized = s.StartMinimized; ReportStreamInfo = s.ReportStreamInfo;
         ShowVisualizer = s.ShowVisualizer;
@@ -515,6 +518,16 @@ public sealed partial class SettingsViewModel : ViewModelBase
         _ = _main.Host.Player.SetOutputDeviceAsync(value.Id == "" ? null : value.Id);
     }
     partial void OnBitPerfectChanged(bool value) { if (!_loading) _ = _main.Host.Player.SetBitPerfectAsync(value); }
+    partial void OnProxyStreamsChanged(bool value)
+    {
+        if (_loading) return;
+        _main.Host.Settings.ProxyStreams = value;
+        Save();
+        // A stream that is already playing would stay direct (or stay proxied): restart it so the choice applies at once.
+        var p = _main.Host.Player;
+        if (p.IsActive && p.Station is { } st) _ = p.PlayAsync(st);
+    }
+    partial void OnAutoPlayOnStartChanged(bool value) { _main.Host.Settings.AutoPlayOnStart = value; Save(); }
     partial void OnEqOnChanged(bool value) { if (!_loading) ApplyEq(); }
     public void OnEqChanged(int i, double v)
     {

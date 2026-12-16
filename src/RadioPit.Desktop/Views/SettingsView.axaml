@@ -48,6 +48,28 @@
         </StackPanel>
       </Border>
 
+      <!-- Playback -->
+      <Border Classes="card" Padding="22">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="Playback"/>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Play through RadioPit's proxy" Classes="h3"/>
+              <TextBlock Classes="muted small" TextWrapping="Wrap" MaxWidth="520" HorizontalAlignment="Left"
+                         Text="RadioPit's server fetches the stream and relays it to you, so the station sees RadioPit instead of your address. Song titles and cover art still work; titles can arrive up to 15 seconds late. Stations on your own network can't be played this way. Off by default: RadioPit still uses the proxy by itself for a station it can't reach directly."/>
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ProxyStreams}" VerticalAlignment="Center"/>
+          </Grid>
+          <Grid Classes="setting" ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Start playing when RadioPit opens" Classes="h3"/>
+              <TextBlock Classes="muted small" Text="Resumes the station you listened to last. Otherwise it is only selected."/>
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoPlayOnStart}" VerticalAlignment="Center"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+
       <!-- EQ -->
       <Border Classes="card" Padding="22" IsEnabled="{Binding !BitPerfect}">
         <StackPanel Spacing="10">
