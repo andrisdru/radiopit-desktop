@@ -71,12 +71,12 @@ public sealed partial class StationInfoDialogViewModel : DialogViewModel
             Website = Safe(d.Homepage);
             var place = string.Join(", ", new[] { d.Country }.Where(x => !string.IsNullOrWhiteSpace(x)));
             if (place.Length > 0) Rows.Add(new("Country", place));
-            if (!string.IsNullOrWhiteSpace(d.Language)) Rows.Add(new("Language", Cap(d.Language!)));
+            if (!string.IsNullOrWhiteSpace(d.Language)) Rows.Add(new("Language", string.Join(", ", d.Language!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Cap))));
             var q = Ui.Quality(d.Codec, d.Bitrate > 0 ? d.Bitrate : null, d.Tags?.Contains("lossless", StringComparison.OrdinalIgnoreCase) == true ? true : null);
             if (q.Length > 0) Rows.Add(new("Listed quality", q + (d.Hls == 1 ? " · HLS" : "")));
             else if (d.Hls == 1) Rows.Add(new("Format", "HLS"));
             if (d.Votes > 0) Rows.Add(new("Votes", d.Votes.ToString("N0")));
-            if (d.Clickcount > 0) Rows.Add(new("Listeners (recent clicks)", d.Clickcount.ToString("N0")));
+            if (d.Clickcount > 0) Rows.Add(new("Recent clicks", d.Clickcount.ToString("N0")));
             Rows.Add(new("Directory check", d.Lastcheckok == 1 ? "Online when last checked" : "Failed its last check"));
             Rows.Add(new("Stream", StreamUrl));
             foreach (var t in (d.Tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

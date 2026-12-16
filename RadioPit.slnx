@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/RadioPit.Core/RadioPit.Core.csproj" />
+    <Project Path="src/RadioPit.Desktop/RadioPit.Desktop.csproj" />
     <Project Path="src/RadioPit.Audio/RadioPit.Audio.csproj" />
     <Project Path="src/RadioPit.Platform.Windows/RadioPit.Platform.Windows.csproj" />
   </Folder>
