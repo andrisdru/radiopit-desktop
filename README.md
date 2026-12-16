@@ -1,16 +1,20 @@
 # RadioPit Desktop
 
-A cross-platform desktop client (Windows now, Linux next) for [RadioPit](https://radiopit.fm), built only from the public
+A cross-platform desktop client (Windows now, Linux next) for [RadioPit](https://radiopit.fm), first built only from the public
 [client docs](https://github.com/andrisdru/radiopit-client-docs) to check that they are enough
-to write a real client. C# / .NET 11, Avalonia 12 (Linux later), FFmpeg + WASAPI audio.
+to write a real client; later versions were also checked against the RadioPit web player and Android app. C# / .NET 11, Avalonia 12 (Linux later), FFmpeg + WASAPI audio.
 
-- Library with playlists, live sync over WebSocket, sharing/import, M3U link
-- Discover (radio-browser directory) with genre/country/lossless filters
+- Library with playlists, live sync over WebSocket, sharing/import, drag-and-drop ordering, station info (ⓘ), and
+  "Copy M3U link" - the account-wide playlist URL for VLC, Kodi or foobar2000 (library menu and playlist menu)
+- Discover (RadioPit directory) searches like the web and Android: debounced, genre / country / language / quality
+  (128+, 192+, 320+, lossless) filters, popular or A-Z order, endless scrolling, Browse view, remembered last search
+- Optional "Play through RadioPit's proxy" (off by default), automatic reconnect when a stream drops, optional autoplay on start
 - **Bit-perfect** output: WASAPI exclusive at the stream's own rate and bit depth, no volume/EQ/resampling;
   a BIT-PERFECT badge only when the path really is bit-perfect
 - Remote control both ways ("Playing on…"), history with cover art
-- Chromecast output (Default Media Receiver; http streams go through RadioPit's https proxy)
-- 10-band EQ with the web player's bands and presets; visualizer (bars, mirror, line, circle) and full screen
+- Chromecast through RadioPit's own receiver (the one the web player and the Android app use: song titles and cover art on
+  the TV, history recorded by the TV), falling back to Google's Default Media Receiver; http streams go through RadioPit's https proxy
+- 10-band EQ with the web player's bands and presets; smooth visualizer (shared spectrum, 16-bar mini view) and a full-screen overlay (bars, mirror, circle, waveform, line; press `F`)
 - Light / dark theme, shared with the web player through the account settings
 - Sleep timer, keyboard shortcuts (press `?` or F1), station logo lookup, M3U export
 - Tray: close/minimise to tray, tray menu, start with Windows, media keys (SMTC)
@@ -52,3 +56,9 @@ RadioPit Desktop is free software under the **GNU General Public License v3.0** 
 It bundles FFmpeg (GPL-3.0) and other open-source components; their notices, licence texts and
 the FFmpeg source location are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and
 [licenses/](licenses/), and ship with every build.
+
+## Using your own Chromecast receiver (forks)
+
+`ClientInfo.CastReceiverAppId` is RadioPit's registered receiver application id (it is public, like in the web and Android
+apps). If you fork and ship this client under another name, register your own receiver at the Google Cast Developer Console
+and put its id there; `ClientInfo.CastDefaultReceiverAppId` (Google's Default Media Receiver) is the automatic fallback.
