@@ -12,6 +12,9 @@ param(
 )
 $ErrorActionPreference = "Stop"
 if (-not $RemoteHost -or -not $RemoteDir) { throw "Set RADIOPIT_RELEASE_HOST (user@host) and RADIOPIT_RELEASE_DIR, or pass -RemoteHost and -RemoteDir." }
+# Git Bash rewrites an environment variable such as /var/www/x into C:/Program Files/Git/var/www/x before PowerShell sees it,
+# and the upload then lands in a stray folder instead of the feed. Refuse anything that is not a plain absolute Linux path.
+if ($RemoteDir -notmatch '^/[^:\\]*$') { throw "RemoteDir '$RemoteDir' is not an absolute Linux path. Set RADIOPIT_RELEASE_DIR from PowerShell, or from Git Bash with MSYS2_ENV_CONV_EXCL=RADIOPIT_RELEASE_DIR." }
 $out = Join-Path (Split-Path $PSScriptRoot -Parent) "artifacts\releases"
 if (-not (Test-Path (Join-Path $out "releases.win.json"))) { throw "No releases.win.json in $out - run build/pack.ps1 first." }
 
@@ -33,5 +36,10 @@ foreach ($f in @($packages) + @($installers) + @($feed | ForEach-Object { Get-It
     if ($LASTEXITCODE) { throw "upload of $($f.Name) failed" }
     ssh $RemoteHost "mv -f '$RemoteDir/$($f.Name).part' '$RemoteDir/$($f.Name)' && chmod 644 '$RemoteDir/$($f.Name)'"
     if ($LASTEXITCODE) { throw "could not move $($f.Name) into place" }
+}
+if (-not $WhatIf) {
+    # Check that the files really are in the feed folder (an upload to the wrong place still exits 0).
+    $now = @(ssh $RemoteHost "ls -1 '$RemoteDir'")
+    foreach ($f in @($installers) + @($feed | ForEach-Object { Get-Item $_ })) { if ($now -notcontains $f.Name) { throw "$($f.Name) is not in $RemoteDir after upload" } }
 }
 if (-not $WhatIf) { Write-Host "Published. Check: curl -I https://radiopit.fm/desktop/releases/releases.win.json" }
