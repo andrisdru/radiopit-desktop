@@ -66,6 +66,7 @@
                             <MenuItem Header="Edit…" Command="{Binding EditCommand}"/>
                             <MenuItem Header="Move left" Command="{Binding MoveUpCommand}"/>
                             <MenuItem Header="Move right" Command="{Binding MoveDownCommand}"/>
+                            <MenuItem Header="Station info" Command="{Binding InfoCommand}"/>
                             <MenuItem Header="Copy stream address" Command="{Binding CopyUrlCommand}"/>
                             <Separator/>
                             <MenuItem Header="Delete…" Command="{Binding DeleteCommand}"/>
@@ -88,6 +89,10 @@
                             <Border CornerRadius="12" Background="#99140E24" IsVisible="{Binding IsConnecting}">
                               <ProgressBar IsIndeterminate="True" Width="70" VerticalAlignment="Center"/>
                             </Border>
+                            <Button Classes="ghost round" Width="28" Height="28" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0"
+                                    Background="#99140E24" Command="{Binding InfoCommand}" ToolTip.Tip="Station info">
+                              <PathIcon Data="{StaticResource IcInfo}" Width="15" Height="15" Foreground="White"/>
+                            </Button>
                           </Panel>
                           <StackPanel Spacing="3">
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>

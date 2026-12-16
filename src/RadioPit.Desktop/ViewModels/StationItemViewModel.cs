@@ -30,6 +30,7 @@ public sealed partial class StationItemViewModel(MainViewModel main, Station sta
     [RelayCommand] Task MoveUp() => main.Library.MoveAsync(Station, -1);
     [RelayCommand] Task MoveDown() => main.Library.MoveAsync(Station, +1);
     [RelayCommand] Task CopyUrl() => main.CopyAsync(Station.Url, "Stream address copied");
+    [RelayCommand] Task Info() => main.ShowStationInfoAsync(Station.Name, Station.Url, Station.IconUrl, Station.Codec, Station.Bitrate, Station.Lossless);
 }
 
 public sealed class StationGroupViewModel(string title, string? playlistId, List<StationItemViewModel> stations)

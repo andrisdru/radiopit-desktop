@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using RadioPit.Desktop.ViewModels;
 
 namespace RadioPit.Desktop.Views;
@@ -8,9 +7,11 @@ public partial class DiscoverView : UserControl
 {
     public DiscoverView() => InitializeComponent();
 
-    void ClearFilters(object? sender, RoutedEventArgs e)
+    /// <summary>Endless scrolling: ask for the next page when the end of the list is close (the "Load more" button stays as a fallback).</summary>
+    void OnScrollChanged(object? sender, ScrollChangedEventArgs e)
     {
-        if (DataContext is not DiscoverViewModel vm) return;
-        vm.Tag = null; vm.Country = null; vm.LosslessOnly = false; vm.Query = "";
+        if (sender is not ScrollViewer sv || DataContext is not DiscoverViewModel vm) return;
+        if (sv.Extent.Height <= 0 || sv.Extent.Height - sv.Offset.Y - sv.Viewport.Height > 500) return;
+        if (vm.LoadMoreCommand.CanExecute(null)) vm.LoadMoreCommand.Execute(null);
     }
 }

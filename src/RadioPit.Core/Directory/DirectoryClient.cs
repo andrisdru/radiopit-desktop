@@ -11,13 +11,13 @@ public sealed class DirectoryClient(HttpClient apiHttp)
 
     public sealed record Query(string? Name = null, string? Tag = null, string? CountryCode = null,
         string? Language = null, string? Codec = null, int? BitrateMin = null, string Order = "votes",
-        bool Reverse = true, bool HideBroken = true, int Limit = 50, int Offset = 0);
+        bool Reverse = true, bool HideBroken = true, int Limit = 50, int Offset = 0, string? TagList = null);
 
     public Task<List<DirectoryStation>> SearchAsync(Query q, CancellationToken ct = default)
     {
         var sb = new StringBuilder("json/stations/search?");
         void Add(string k, object? v) { if (v is not null && v.ToString() != "") sb.Append(k).Append('=').Append(Uri.EscapeDataString(v.ToString()!)).Append('&'); }
-        Add("name", q.Name); Add("tag", q.Tag); Add("countrycode", q.CountryCode); Add("language", q.Language);
+        Add("name", q.Name); Add("tag", q.Tag); Add("tagList", q.TagList); Add("countrycode", q.CountryCode); Add("language", q.Language);
         Add("codec", q.Codec); Add("bitrateMin", q.BitrateMin);
         Add("order", q.Order); Add("reverse", q.Reverse ? "true" : "false"); Add("hidebroken", q.HideBroken ? "true" : "false");
         Add("limit", Math.Clamp(q.Limit, 1, 100)); Add("offset", Math.Max(0, q.Offset));
@@ -65,14 +65,44 @@ public sealed class DirectoryClient(HttpClient apiHttp)
         return null;
     }
 
-    /// <summary>tags / countries / languages — cached for a day (docs ch. 7 "Please").</summary>
-    public async Task<List<DirectoryFacet>> FacetAsync(string kind, int limit = 300, CancellationToken ct = default)
+    /// <summary>
+    /// tags / countries / languages — cached for a day (docs ch. 7 "Please"). With <paramref name="filter"/> the server narrows
+    /// the list to names containing it (json/tags/jazz), which is how a rare tag is found beyond the top <paramref name="limit"/>.
+    /// </summary>
+    public async Task<List<DirectoryFacet>> FacetAsync(string kind, int limit = 300, string? filter = null, CancellationToken ct = default)
     {
+        filter = string.IsNullOrWhiteSpace(filter) ? null : filter.Trim();
+        var key = $"{kind}|{limit}|{filter?.ToLowerInvariant()}";
         lock (_facetCache)
-            if (_facetCache.TryGetValue(kind, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromDays(1)) return c.Items;
-        var items = await Get<List<DirectoryFacet>>($"json/{kind}?order=stationcount&reverse=true&hidebroken=true&limit={limit}", ct).ConfigureAwait(false);
-        lock (_facetCache) _facetCache[kind] = (DateTime.UtcNow, items);
+            if (_facetCache.TryGetValue(key, out var c) && DateTime.UtcNow - c.At < TimeSpan.FromDays(1)) return c.Items;
+        var path = filter is null ? $"json/{kind}" : $"json/{kind}/{Uri.EscapeDataString(filter)}";
+        var items = await Get<List<DirectoryFacet>>($"{path}?order=stationcount&reverse=true&hidebroken=true&limit={limit}", ct).ConfigureAwait(false);
+        lock (_facetCache) _facetCache[key] = (DateTime.UtcNow, items);
         return items;
+    }
+
+    readonly Dictionary<string, DirectoryStation?> _lookups = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The directory entry for a stream address (the station's own details panel): the entry with the same address, or with the
+    /// same address under the other scheme. Null when the directory does not know the stream. Remembered for the session.
+    /// </summary>
+    public async Task<DirectoryStation?> LookupAsync(string streamUrl, CancellationToken ct = default)
+    {
+        lock (_lookups) if (_lookups.TryGetValue(streamUrl, out var hit)) return hit;
+        DirectoryStation? found = null;
+        if (Security.UrlGuard.TryParse(streamUrl, out var u))
+        {
+            var other = new UriBuilder(u) { Scheme = u.Scheme == "https" ? "http" : "https", Port = u.IsDefaultPort ? -1 : u.Port }.Uri;
+            foreach (var candidate in new[] { u, other })
+            {
+                var list = await ByUrlAsync(candidate.ToString(), ct).ConfigureAwait(false);
+                found = list.FirstOrDefault(d => !string.IsNullOrWhiteSpace(d.Name));
+                if (found is not null) break;
+            }
+        }
+        lock (_lookups) _lookups[streamUrl] = found;
+        return found;
     }
 
     async Task<T> Get<T>(string path, CancellationToken ct)

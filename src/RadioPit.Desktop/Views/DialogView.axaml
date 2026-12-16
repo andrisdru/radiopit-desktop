@@ -61,6 +61,39 @@
               </StackPanel>
             </StackPanel>
           </DataTemplate>
+          <DataTemplate DataType="vm:StationInfoDialogViewModel">
+            <StackPanel Spacing="12">
+              <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}"/>
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+              <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:InfoRow">
+                    <Grid ColumnDefinitions="140,*" Margin="0,3">
+                      <TextBlock Text="{Binding Label}" Classes="muted" VerticalAlignment="Top"/>
+                      <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Spacing="6" IsVisible="{Binding HasTags}">
+                <TextBlock Classes="muted small" Text="Tags — click one to find similar stations"/>
+                <ItemsControl ItemsSource="{Binding TagChips}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                      <Button Classes="soft" Padding="10,4" Margin="0,0,6,6" CornerRadius="14" FontSize="12" Content="{Binding}"
+                              Command="{Binding $parent[ItemsControl].((vm:StationInfoDialogViewModel)DataContext).SearchTagCommand}" CommandParameter="{Binding}"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+                <Button Classes="soft" Content="Copy stream address" Command="{Binding CopyStreamUrlCommand}"/>
+                <Button Classes="soft" Content="Open website" Command="{Binding OpenWebsiteCommand}" IsVisible="{Binding HasWebsite}"/>
+                <Button Classes="accent" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True"/>
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
           <DataTemplate DataType="vm:ShortcutsDialogViewModel">
             <StackPanel Spacing="14">
               <ItemsControl ItemsSource="{Binding Items}">

@@ -32,6 +32,15 @@ public sealed class AppSettings
     public bool ProxyStreams { get; set; }
     /// <summary>Start playing the last station when the app starts (otherwise it is only selected).</summary>
     public bool AutoPlayOnStart { get; set; }
+    // Discover: the last search is remembered, like the web (filters as "Name|code" so the pickers can show them before the lists load).
+    public string DiscoverQuery { get; set; } = "";
+    public string? DiscoverTag { get; set; }
+    public string? DiscoverCountry { get; set; }
+    public string? DiscoverLanguage { get; set; }
+    /// <summary>0 = any, 128 / 192 / 320 = at least that many kbps, -1 = lossless.</summary>
+    public int DiscoverQuality { get; set; }
+    /// <summary>popular | az</summary>
+    public string DiscoverSort { get; set; } = "popular";
     public HashSet<string> ProxyStations { get; set; } = [];
     public List<string> RecentStations { get; set; } = [];
     public double WindowWidth { get; set; } = 1180;

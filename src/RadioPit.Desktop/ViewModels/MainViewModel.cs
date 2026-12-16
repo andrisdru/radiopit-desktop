@@ -237,6 +237,16 @@ public sealed partial class MainViewModel : ViewModelBase
         try { await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
     }
 
+    /// <summary>The ⓘ panel. <paramref name="known"/> is a directory entry we already have (a Discover row); otherwise the stream address is looked up.</summary>
+    public async Task ShowStationInfoAsync(string name, string url, string? icon, string? codec, int? bitrate, bool? lossless, DirectoryStation? known = null)
+    {
+        if (Dialog is not null) return;
+        var d = new StationInfoDialogViewModel(this, name, url, icon, codec, bitrate, lossless);
+        Dialog = d;
+        _ = d.LoadAsync(known);
+        try { await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
+    }
+
     public async Task ShowKeyAsync(string key, string title, string message)
     {
         var d = new KeyDialogViewModel { Title = title, Message = message, Key = key, ConfirmText = "I've saved it", ShowCancel = false };
