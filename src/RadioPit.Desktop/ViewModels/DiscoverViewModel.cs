@@ -17,6 +17,13 @@ public sealed partial class QualityOption(string label, int value) : ObservableO
     [ObservableProperty] private bool _isOn;
 }
 
+/// <summary>One active filter, shown as a removable chip above the results.</summary>
+public sealed class FilterChip(string kind, string label)
+{
+    public string Kind { get; } = kind;
+    public string Label { get; } = label;
+}
+
 /// <summary>
 /// Discover, laid out like the web and Android search: debounced search, genre / country / language / quality filters,
 /// popular or A–Z order, endless scrolling, a Browse view of tags, countries and languages, and the last search remembered.
@@ -63,6 +70,12 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
     [ObservableProperty] private string _resultTitle = "Popular stations";
     [ObservableProperty] private PlaylistChoice? _target;
     [ObservableProperty] private string? _error;
+    [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private string _emptyText = "";
+
+    /// <summary>The genre / country / language / quality filters that are on (the search text has its own clear button).</summary>
+    public ObservableCollection<FilterChip> ActiveChips { get; } = [];
+    public bool HasActiveFilters => ActiveChips.Count > 0;
 
     public bool HasFilters => Tag is not null || Country is not null || Language is not null || Quality != 0 || !string.IsNullOrWhiteSpace(Query);
     bool Unfiltered => string.IsNullOrWhiteSpace(Query) && Tag is null && Country is null && Language is null && Quality == 0;
@@ -128,7 +141,7 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
             SortIndex = s.DiscoverSort == "az" ? 1 : 0;
         }
         finally { _restoring = false; }
-        OnPropertyChanged(nameof(HasFilters));
+        NotifyFilters();
     }
 
     /// <summary>"Name" or "Name|code" back into a facet that is also in the picker's list.</summary>
@@ -169,9 +182,22 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
         FilterChanged();
     }
 
-    void FilterChanged()
+    /// <summary>Tells the page which filters are on: the chips row, the highlighted pickers and the "Clear filters" buttons.</summary>
+    void NotifyFilters()
     {
         OnPropertyChanged(nameof(HasFilters));
+        ActiveChips.Clear();
+        if (Tag is not null) ActiveChips.Add(new("tag", "Genre: " + Tag.Name));
+        if (Country is not null) ActiveChips.Add(new("country", "Country: " + Country.Name));
+        if (Language is not null) ActiveChips.Add(new("language", "Language: " + Cap(Language.Name)));
+        if (Quality == -1) ActiveChips.Add(new("quality", "Quality: lossless"));
+        else if (Quality > 0) ActiveChips.Add(new("quality", $"Quality: {Quality} kbps+"));
+        OnPropertyChanged(nameof(HasActiveFilters));
+    }
+
+    void FilterChanged()
+    {
+        NotifyFilters();
         if (!_restoring) _ = SearchAsync();
     }
 
@@ -195,8 +221,29 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
         _restoring = true;
         Query = ""; Tag = null; Country = null; Language = null; SetQuality(0);
         _restoring = false;
-        OnPropertyChanged(nameof(HasFilters));
+        NotifyFilters();
         _ = SearchAsync();
+    }
+
+    /// <summary>The X in the search box: empty it and search again at once.</summary>
+    [RelayCommand]
+    void ClearQuery()
+    {
+        Query = "";
+        _ = SearchAsync();
+    }
+
+    /// <summary>The X on a filter chip: switch that one filter off.</summary>
+    [RelayCommand]
+    void RemoveFilter(FilterChip chip)
+    {
+        switch (chip.Kind)
+        {
+            case "tag": Tag = null; break;
+            case "country": Country = null; break;
+            case "language": Language = null; break;
+            case "quality": Quality = 0; break;
+        }
     }
 
     /// <summary>The "Top stations" button: drop every filter and show the most voted stations.</summary>
@@ -220,7 +267,7 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
         _restoring = true;
         Query = ""; Country = null; Language = null; SetQuality(0); Tag = t;
         _restoring = false;
-        OnPropertyChanged(nameof(HasFilters));
+        NotifyFilters();
         _ = SearchAsync();
     }
 
@@ -309,6 +356,8 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
             ResultTitle = top ? "Popular stations" : res.Count == 0 ? "No stations found" : Describe();
             Results.Clear();
             Add(res);
+            IsEmpty = res.Count == 0;
+            EmptyText = res.Count > 0 ? "" : HasFilters ? $"Nothing matches {Describe()}." : "No stations found.";
             HasMore = !top && res.Count == PageSize;
             Remember();
         }
@@ -318,6 +367,7 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
             if (seq != _seq) return;
             Log.Warn("search: " + e.Message);
             Error = "The station directory isn't reachable right now.";
+            IsEmpty = false;
         }
         finally { if (seq == _seq) IsBusy = false; }
     }

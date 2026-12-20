@@ -178,6 +178,12 @@
     <Setter Property="Padding" Value="36,8,12,8"/>
   </Style>
 
+  <!-- A picker with a filter chosen: pink outline, so it is clear what narrows the results -->
+  <Style Selector="ComboBox.active">
+    <Setter Property="BorderBrush" Value="#EC4899"/>
+    <Setter Property="BorderThickness" Value="1.5"/>
+  </Style>
+
   <Style Selector="ToggleSwitch"><Setter Property="OnContent" Value=""/><Setter Property="OffContent" Value=""/></Style>
 
   <Style Selector="c|RemoteImage"><Setter Property="Stretch" Value="UniformToFill"/></Style>

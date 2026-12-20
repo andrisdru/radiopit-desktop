@@ -22,10 +22,18 @@
         </StackPanel>
       </Grid>
       <Panel>
-        <TextBox Classes="search" Text="{Binding Query}" Watermark="Search by name, e.g. “radio paradise”" FontSize="15" Padding="40,11,12,11">
-          <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SearchCommand}"/></TextBox.KeyBindings>
+        <TextBox Classes="search" Text="{Binding Query}" Watermark="Search by name, e.g. “radio paradise”" FontSize="15" Padding="40,11,44,11">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}"/>
+            <KeyBinding Gesture="Escape" Command="{Binding ClearQueryCommand}"/>
+          </TextBox.KeyBindings>
         </TextBox>
         <PathIcon Data="{StaticResource IcSearch}" HorizontalAlignment="Left" Margin="14,0,0,0" Foreground="{DynamicResource RpFaint}" IsHitTestVisible="False"/>
+        <Button Classes="ghost round" Width="28" Height="28" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0"
+                Command="{Binding ClearQueryCommand}" ToolTip.Tip="Clear the search (Esc)"
+                IsVisible="{Binding Query, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <PathIcon Data="{StaticResource IcClose}" Width="11" Height="11"/>
+        </Button>
       </Panel>
       <ItemsControl ItemsSource="{Binding QuickTags}" IsVisible="{Binding !IsBrowse}">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -36,10 +44,30 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
+      <!-- Which filters are on: pink chips, each removable, so an empty result is never a mystery -->
+      <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasActiveFilters}">
+        <TextBlock Text="Filters on:" FontSize="12" FontWeight="SemiBold" Foreground="#EC4899" VerticalAlignment="Top" Margin="0,7,10,0"/>
+        <ItemsControl Grid.Column="1" ItemsSource="{Binding ActiveChips}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:FilterChip">
+              <Button Classes="soft on" Padding="11,5" Margin="0,0,6,0" CornerRadius="15" FontSize="12" ToolTip.Tip="Remove this filter"
+                      Command="{Binding $parent[UserControl].((vm:DiscoverViewModel)DataContext).RemoveFilterCommand}" CommandParameter="{Binding}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <TextBlock Text="{Binding Label}"/>
+                  <PathIcon Data="{StaticResource IcClose}" Width="9" Height="9" Foreground="#EC4899" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Grid.Column="2" Classes="ghost" Content="Clear all" Padding="10,5" FontSize="12" VerticalAlignment="Top" Command="{Binding ClearFiltersCommand}"
+                ToolTip.Tip="Remove every filter and the search text"/>
+      </Grid>
       <WrapPanel>
-        <ComboBox ItemsSource="{Binding Tags}" SelectedItem="{Binding Tag}" PlaceholderText="Any genre" MinWidth="150" Margin="0,0,8,6"/>
-        <ComboBox ItemsSource="{Binding Countries}" SelectedItem="{Binding Country}" PlaceholderText="Any country" MinWidth="160" Margin="0,0,8,6"/>
-        <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" PlaceholderText="Any language" MinWidth="150" Margin="0,0,8,6"/>
+        <ComboBox Classes.active="{Binding Tag, Converter={x:Static ObjectConverters.IsNotNull}}" ItemsSource="{Binding Tags}" SelectedItem="{Binding Tag}" PlaceholderText="Any genre" MinWidth="150" Margin="0,0,8,6"/>
+        <ComboBox Classes.active="{Binding Country, Converter={x:Static ObjectConverters.IsNotNull}}" ItemsSource="{Binding Countries}" SelectedItem="{Binding Country}" PlaceholderText="Any country" MinWidth="160" Margin="0,0,8,6"/>
+        <ComboBox Classes.active="{Binding Language, Converter={x:Static ObjectConverters.IsNotNull}}" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" PlaceholderText="Any language" MinWidth="150" Margin="0,0,8,6"/>
         <ItemsControl ItemsSource="{Binding Qualities}" Margin="0,0,8,6">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
@@ -50,8 +78,7 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
         <ComboBox ItemsSource="{Binding Sorts}" SelectedIndex="{Binding SortIndex}" MinWidth="130" Margin="0,0,8,6" ToolTip.Tip="Order of the results"/>
-        <Button Classes="ghost" Content="Clear filters" Margin="0,0,24,6" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}"/>
-        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,6">
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,0,0,6">
           <TextBlock Text="Add to" Classes="muted" VerticalAlignment="Center"/>
           <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" MinWidth="150"/>
         </StackPanel>
@@ -115,6 +142,11 @@
 
     <ScrollViewer x:Name="ResultsScroll" IsVisible="{Binding !IsBrowse}" ScrollChanged="OnScrollChanged">
       <StackPanel Margin="0,0,12,24">
+        <!-- Nothing found: say why, and offer the way out -->
+        <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" Spacing="10" Margin="0,36,0,12">
+          <TextBlock Text="{Binding EmptyText}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520"/>
+          <Button Classes="soft" Content="Clear filters" HorizontalAlignment="Center" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}"/>
+        </StackPanel>
         <ItemsControl ItemsSource="{Binding Results}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:DirectoryItemViewModel">
