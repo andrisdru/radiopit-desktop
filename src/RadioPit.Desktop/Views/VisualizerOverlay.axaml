@@ -4,8 +4,9 @@
   <!-- Always dark, like the web's #viz-overlay, whatever the app theme is. -->
   <ThemeVariantScope RequestedThemeVariant="Dark">
     <Panel x:Name="Root" Background="#050505">
+      <!-- Fills the whole window (the title and buttons are drawn over it), so it is also centred on the window. -->
       <c:SpectrumView x:Name="Viz" Source="{Binding}" Mode="{Binding FullVizMode}" Adaptive="True" Rotate="True" InnerRadius="0.34"
-                      Margin="48,120,48,64" Tapped="OnVizTapped" DoubleTapped="OnVizDoubleTapped"/>
+                      Tapped="OnVizTapped" DoubleTapped="OnVizDoubleTapped"/>
 
       <TextBlock Text="{Binding VizNote}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" Foreground="#80FFFFFF"
                  IsHitTestVisible="False" IsVisible="{Binding VizNote, Converter={x:Static ObjectConverters.IsNotNull}}"/>

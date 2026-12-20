@@ -252,7 +252,8 @@ public class SpectrumView : Control
     void RenderCircle(DrawingContext ctx)
     {
         var half = _shown.Length; var n = half * 2;
-        var c = Bounds.Center;
+        // Our own middle. Bounds.Center is in the parent's coordinates, so it moves the ring by the control's margin.
+        var c = new Point(Bounds.Width / 2, Bounds.Height / 2);
         var size = Math.Min(Bounds.Width, Bounds.Height) / 2;
         var r0 = size * InnerRadius;
         var len = size - r0 - 4;
