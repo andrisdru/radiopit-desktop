@@ -60,9 +60,12 @@
         <Button Classes="ghost round" Padding="6" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleVisualizerCommand}" ToolTip.Tip="Full-screen visualizer (F)">
           <PathIcon Data="{StaticResource IcFullscreen}" Width="15" Height="15"/>
         </Button>
-        <c:SpectrumView Source="{Binding}" Width="84" Height="34" Bars="16" Cursor="Hand" ToolTip.Tip="Open the visualizer (V)"
-                        Tapped="OnSpectrumTapped"
-                        IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Host.Settings.ShowVisualizer}"/>
+        <!-- Transparent border so the spot stays clickable when the mode is "off" (nothing drawn). -->
+        <Border Background="Transparent" Width="84" Height="34" Cursor="Hand" Tapped="OnSpectrumTapped" DoubleTapped="OnSpectrumDoubleTapped"
+                ToolTip.Tip="{Binding VizModeName, StringFormat='Visualizer: {0} (click to change, double-click to open)'}"
+                IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).Host.Settings.ShowVisualizer}">
+          <c:SpectrumView Source="{Binding}" Mode="{Binding VizMode}" Bars="16" IsHitTestVisible="False"/>
+        </Border>
         <Button Classes="soft" Classes.on="{Binding BitPerfectMode}" Padding="10,6" Command="{Binding ToggleBitPerfectCommand}"
                 ToolTip.Tip="Bit-perfect: exclusive output at the stream's own sample rate and bit depth. No volume, EQ or resampling.">
           <StackPanel Orientation="Horizontal" Spacing="6">
