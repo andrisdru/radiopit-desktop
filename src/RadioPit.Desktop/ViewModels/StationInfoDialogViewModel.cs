@@ -28,7 +28,9 @@ public sealed partial class StationInfoDialogViewModel : DialogViewModel
 
     readonly string _ownQuality;
     public string StreamUrl { get; }
-    public string? Favicon { get; }
+    /// <summary>The logo shown at the top: the station's own, else the one the directory lists for it.</summary>
+    [ObservableProperty] private string? _favicon;
+    public string Initial => Title.Length > 0 ? Title[..1].ToUpperInvariant() : "?";
     public ObservableCollection<InfoRow> Rows { get; } = [];
     public ObservableCollection<string> TagChips { get; } = [];
     [ObservableProperty] private bool _isLoading = true;
@@ -69,6 +71,7 @@ public sealed partial class StationInfoDialogViewModel : DialogViewModel
                 return;
             }
             Website = Safe(d.Homepage);
+            if (string.IsNullOrWhiteSpace(Favicon)) Favicon = Safe(d.Favicon);
             var place = string.Join(", ", new[] { d.Country }.Where(x => !string.IsNullOrWhiteSpace(x)));
             if (place.Length > 0) Rows.Add(new("Country", place));
             if (!string.IsNullOrWhiteSpace(d.Language)) Rows.Add(new("Language", string.Join(", ", d.Language!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Cap))));

@@ -63,6 +63,14 @@
           </DataTemplate>
           <DataTemplate DataType="vm:StationInfoDialogViewModel">
             <StackPanel Spacing="12">
+              <!-- The station's logo; its initial on the brand colour when it has none (same tile as in Discover) -->
+              <Border Width="84" Height="84" CornerRadius="14" ClipToBounds="True" HorizontalAlignment="Left" Background="{StaticResource RpAccent}">
+                <Panel>
+                  <TextBlock Text="{Binding Initial}" FontSize="34" FontWeight="Bold" Foreground="#D0FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <Border Background="White" IsVisible="{Binding #stationLogo.HasImage}"/>
+                  <c:RemoteImage x:Name="stationLogo" Url="{Binding Favicon}" Stretch="Uniform" Margin="6" DecodeWidth="168"/>
+                </Panel>
+              </Border>
               <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsLoading}"/>
               <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"/>
               <ItemsControl ItemsSource="{Binding Rows}">
