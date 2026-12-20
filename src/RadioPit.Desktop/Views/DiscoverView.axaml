@@ -22,7 +22,7 @@
         </StackPanel>
       </Grid>
       <Panel>
-        <TextBox Classes="search" Text="{Binding Query}" Watermark="Search by name, e.g. “jazz radio paris”" FontSize="15" Padding="40,11,12,11">
+        <TextBox Classes="search" Text="{Binding Query}" Watermark="Search by name, e.g. “radio paradise”" FontSize="15" Padding="40,11,12,11">
           <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding SearchCommand}"/></TextBox.KeyBindings>
         </TextBox>
         <PathIcon Data="{StaticResource IcSearch}" HorizontalAlignment="Left" Margin="14,0,0,0" Foreground="{DynamicResource RpFaint}" IsHitTestVisible="False"/>
