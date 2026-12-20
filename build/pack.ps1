@@ -2,7 +2,7 @@
 # FFmpeg corresponding-source archives (GPL-3.0). Upload everything in artifacts/releases.
 #   pwsh build/pack.ps1 [-Version 0.1.0]
 # Needs: .NET 11 SDK, `dotnet tool install -g vpk`. Then run build/publish-release.ps1 to put it on the update feed.
-param([string]$Version = "0.1.2")
+param([string]$Version = "0.1.3")
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $publish = Join-Path $root "artifacts\publish"
