@@ -139,12 +139,14 @@
             <TextBlock Text="{Binding UpdateCheckText}" Classes="muted small" VerticalAlignment="Center"/>
           </StackPanel>
           <TextBlock Classes="muted small"><Run Text="This PC appears to your other devices as "/><Run Text="{Binding DeviceName}" FontWeight="SemiBold"/></TextBlock>
-          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+          <WrapPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <WrapPanel.Styles><Style Selector="WrapPanel > Button"><Setter Property="Margin" Value="0,0,8,8"/></Style></WrapPanel.Styles>
+            <Button Classes="soft" Content="Source code" ToolTip.Tip="https://github.com/andrisdru/radiopit-desktop" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}" CommandParameter="https://github.com/andrisdru/radiopit-desktop"/>
             <Button Classes="soft" Content="Client docs" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}" CommandParameter="https://github.com/andrisdru/radiopit-client-docs"/>
             <Button Classes="soft" Content="radiopit.fm" Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenLinkCommand}" CommandParameter="https://radiopit.fm"/>
             <Button Classes="soft" Content="Open log folder" Command="{Binding OpenLogsCommand}"/>
             <Button Classes="soft" Content="Licences" Command="{Binding OpenLicensesCommand}"/>
-          </StackPanel>
+          </WrapPanel>
           <TextBlock Classes="faint small" TextWrapping="Wrap" Margin="0,6,0,0"
                      Text="RadioPit Desktop is free software under the GNU GPL v3.0 and comes with ABSOLUTELY NO WARRANTY. It includes FFmpeg (GPL-3.0) and other open-source components — see Licences."/>
         </StackPanel>
