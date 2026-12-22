@@ -84,6 +84,11 @@ public sealed record DirectoryStation
     public int Hls { get; init; }
     public int Lastcheckok { get; init; }
     public int Clickcount { get; init; }
+    /// <summary>Ask AI only (null elsewhere): the model's one-line reason for this pick. Untrusted text, show it as plain text.</summary>
+    [JsonPropertyName("ai_why")] public string? AiWhy { get; init; }
+    /// <summary>Ask AI only: "catalogue" or "web" (a stream found off-catalogue, which the server's probe has checked).</summary>
+    [JsonPropertyName("ai_source")] public string? AiSource { get; init; }
+    public bool FromWeb => string.Equals(AiSource, "web", StringComparison.OrdinalIgnoreCase);
 
     public string PlayUrl => string.IsNullOrWhiteSpace(UrlResolved) ? Url : UrlResolved!;
 }

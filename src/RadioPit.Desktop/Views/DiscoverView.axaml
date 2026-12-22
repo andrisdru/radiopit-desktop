@@ -1,7 +1,45 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:RadioPit.Desktop.ViewModels" xmlns:c="using:RadioPit.Desktop.Controls" xmlns:m="using:RadioPit.Core.Models"
              x:Class="RadioPit.Desktop.Views.DiscoverView" x:DataType="vm:DiscoverViewModel">
-  <DockPanel Margin="32,28,20,0">
+  <UserControl.Resources>
+    <DataTemplate x:Key="StationRow" x:DataType="vm:DirectoryItemViewModel">
+      <Border Classes="row">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Border Width="52" Height="52" CornerRadius="10" ClipToBounds="True" Background="{StaticResource RpAccent}">
+            <Panel>
+              <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Bold" Foreground="#D0FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border Background="White" IsVisible="{Binding #fav.HasImage}"/>
+              <c:RemoteImage x:Name="fav" Url="{Binding Favicon}" Stretch="Uniform" Margin="4" DecodeWidth="104"/>
+            </Panel>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Detail}" Classes="muted small" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Tags}" Classes="faint small" TextTrimming="CharacterEllipsis"/>
+            <!-- Ask AI only. The reason is the model's own text: plain TextBlock, never a link -->
+            <TextBlock Text="{Binding Why}" IsVisible="{Binding HasWhy}" FontSize="12.5" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+            <Border Classes="chip" IsVisible="{Binding FromWeb}" HorizontalAlignment="Left" Padding="8,3" Margin="0,3,0,0"
+                    ToolTip.Tip="Not in our catalogue: the AI found it on the web, and the server checked that the stream plays">
+              <TextBlock Text="From the web · stream checked" FontSize="11"/>
+            </Border>
+          </StackPanel>
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Votes}" Classes="faint small" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <Button Classes="ghost round" Command="{Binding InfoCommand}" ToolTip.Tip="Station info"><PathIcon Data="{StaticResource IcInfo}"/></Button>
+            <Button Classes="ghost round" Command="{Binding PreviewCommand}" ToolTip.Tip="Listen"><PathIcon Data="{StaticResource IcPlay}"/></Button>
+            <Button Classes="soft" Command="{Binding AddCommand}" IsVisible="{Binding !IsAdded}">
+              <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcPlus}" Width="14" Height="14"/><TextBlock Text="Add"/></StackPanel>
+            </Button>
+            <Border Classes="chip" IsVisible="{Binding IsAdded}" Padding="10,7">
+              <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcCheck}" Width="13" Height="13" Foreground="{StaticResource RpGood}"/><TextBlock Text="In library" FontSize="12"/></StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+              </DataTemplate>
+  </UserControl.Resources>
+  <Panel>
+  <DockPanel Margin="32,28,20,0" IsVisible="{Binding !IsAiMode}">
     <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,12,12">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
@@ -15,6 +53,12 @@
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,10,0" IsVisible="{Binding AiAvailable}">
+            <Button Classes="soft" Classes.accent="{Binding !IsAiMode}" Content="Search" Command="{Binding ShowSearchCommand}"/>
+            <Button Classes="soft" Classes.accent="{Binding IsAiMode}" Command="{Binding ShowAiCommand}" ToolTip.Tip="Describe what you want to hear in your own words">
+              <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcSparkle}" Width="14" Height="14"/><TextBlock Text="Ask AI"/></StackPanel>
+            </Button>
+          </StackPanel>
           <Button Classes="soft" Content="Top stations" Command="{Binding TopStationsCommand}" ToolTip.Tip="Forget all filters and show the most voted stations"/>
           <Button Classes="soft" Command="{Binding ToggleBrowseCommand}" ToolTip.Tip="Browse by genre, country and language">
             <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcCompass}" Width="15" Height="15"/><TextBlock Text="Browse"/></StackPanel>
@@ -147,38 +191,7 @@
           <TextBlock Text="{Binding EmptyText}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520"/>
           <Button Classes="soft" Content="Clear filters" HorizontalAlignment="Center" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}"/>
         </StackPanel>
-        <ItemsControl ItemsSource="{Binding Results}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:DirectoryItemViewModel">
-              <Border Classes="row">
-                <Grid ColumnDefinitions="Auto,*,Auto">
-                  <Border Width="52" Height="52" CornerRadius="10" ClipToBounds="True" Background="{StaticResource RpAccent}">
-                    <Panel>
-                      <TextBlock Text="{Binding Initial}" FontSize="22" FontWeight="Bold" Foreground="#D0FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                      <Border Background="White" IsVisible="{Binding #fav.HasImage}"/>
-                      <c:RemoteImage x:Name="fav" Url="{Binding Favicon}" Stretch="Uniform" Margin="4" DecodeWidth="104"/>
-                    </Panel>
-                  </Border>
-                  <StackPanel Grid.Column="1" Margin="14,0" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Detail}" Classes="muted small" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock Text="{Binding Tags}" Classes="faint small" TextTrimming="CharacterEllipsis"/>
-                  </StackPanel>
-                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Votes}" Classes="faint small" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                    <Button Classes="ghost round" Command="{Binding InfoCommand}" ToolTip.Tip="Station info"><PathIcon Data="{StaticResource IcInfo}"/></Button>
-                    <Button Classes="ghost round" Command="{Binding PreviewCommand}" ToolTip.Tip="Listen"><PathIcon Data="{StaticResource IcPlay}"/></Button>
-                    <Button Classes="soft" Command="{Binding AddCommand}" IsVisible="{Binding !IsAdded}">
-                      <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcPlus}" Width="14" Height="14"/><TextBlock Text="Add"/></StackPanel>
-                    </Button>
-                    <Border Classes="chip" IsVisible="{Binding IsAdded}" Padding="10,7">
-                      <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcCheck}" Width="13" Height="13" Foreground="{StaticResource RpGood}"/><TextBlock Text="In library" FontSize="12"/></StackPanel>
-                    </Border>
-                  </StackPanel>
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
+        <ItemsControl ItemsSource="{Binding Results}" ItemTemplate="{StaticResource StationRow}">
         </ItemsControl>
         <Button Classes="soft" HorizontalAlignment="Center" Margin="0,12" Content="Load more" Command="{Binding LoadMoreCommand}" IsVisible="{Binding HasMore}"/>
         <TextBlock Classes="faint small" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,8,0,0"
@@ -186,4 +199,66 @@
       </StackPanel>
     </ScrollViewer>
   </DockPanel>
+
+  <!-- Ask AI: a sentence instead of the filters. Its own list; Search's state is never touched from here. -->
+  <DockPanel Margin="32,28,20,0" IsVisible="{Binding IsAiMode}">
+    <StackPanel DockPanel.Dock="Top" Spacing="12" Margin="0,0,12,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="h1" Text="Ask AI"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Describe what you want to hear in your own words. An AI looks through the station catalogue and, when that is thin, the web, and checks that the streams really play. Your sentence is sent to an AI service, and suggestions can be wrong."/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top" Margin="16,0,0,0">
+          <Button Classes="soft" Content="Search" Command="{Binding ShowSearchCommand}"/>
+          <Button Classes="soft accent" Command="{Binding ShowAiCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><PathIcon Data="{StaticResource IcSparkle}" Width="14" Height="14"/><TextBlock Text="Ask AI"/></StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <Panel>
+          <TextBox Classes="search" Text="{Binding Ai.Question}" MaxLength="200" PlaceholderText="e.g. calm jazz for studying, Japanese city pop…" FontSize="15" Padding="40,11,14,11">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding Ai.AskCommand}"/>
+            </TextBox.KeyBindings>
+          </TextBox>
+          <PathIcon Data="{StaticResource IcSparkle}" Width="16" Height="16" HorizontalAlignment="Left" Margin="14,0,0,0" Foreground="{DynamicResource RpFaint}" IsHitTestVisible="False"/>
+        </Panel>
+        <Button Grid.Column="1" Classes="accent" Content="Ask" Margin="8,0,0,0" Padding="22,10" Command="{Binding Ai.AskCommand}"/>
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Ai.Examples}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AiExample">
+            <Button Classes="soft" Padding="11,5" Margin="0,0,6,6" CornerRadius="15" FontSize="12" Content="{Binding Label}"
+                    IsEnabled="{Binding !$parent[UserControl].((vm:DiscoverViewModel)DataContext).Ai.IsRunning}"
+                    Command="{Binding $parent[UserControl].((vm:DiscoverViewModel)DataContext).Ai.UseExampleCommand}" CommandParameter="{Binding}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="Add to" Classes="muted" VerticalAlignment="Center"/>
+        <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" MinWidth="150"/>
+      </StackPanel>
+    </StackPanel>
+
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,12,6">
+      <TextBlock Classes="muted" Text="{Binding Ai.Status}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+      <ProgressBar Grid.Column="1" IsIndeterminate="True" Width="80" IsVisible="{Binding Ai.IsRunning}"/>
+    </Grid>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Ai.Error}" TextWrapping="Wrap" Margin="0,0,12,6" Foreground="{StaticResource RpDanger}"
+               IsVisible="{Binding Ai.Error, Converter={x:Static ObjectConverters.IsNotNull}}"/>
+    <TextBlock DockPanel.Dock="Top" Text="{Binding Ai.CountText}" Classes="h2" Margin="0,0,12,6" IsVisible="{Binding Ai.HasResults}"/>
+
+    <ScrollViewer>
+      <StackPanel Margin="0,0,12,24">
+        <TextBlock Text="{Binding Ai.Note}" IsVisible="{Binding Ai.ShowNote}" Classes="muted" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="520" Margin="0,36,0,12"/>
+        <ItemsControl ItemsSource="{Binding Ai.Results}" ItemTemplate="{StaticResource StationRow}"/>
+        <TextBlock Classes="faint small" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,8,0,0" IsVisible="{Binding Ai.HasResults}"
+                   Text="Suggestions can be wrong, and streams are community-maintained — we can’t guarantee every link is active."/>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+  </Panel>
 </UserControl>

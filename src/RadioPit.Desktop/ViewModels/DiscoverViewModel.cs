@@ -43,6 +43,45 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
 
     public ObservableCollection<DirectoryItemViewModel> Results { get; } = [];
 
+    // ------------------------------------------------------------ Ask AI mode
+
+    AskAiViewModel? _ai;
+    /// <summary>Ask AI, the other mode of this page: its own state, see <see cref="AskAiViewModel"/>.</summary>
+    public AskAiViewModel Ai => _ai ??= new AskAiViewModel(this, main);
+
+    /// <summary>True once the server says Ask AI is on. Until then the page looks as it did before: no switch, nothing to explain.</summary>
+    [ObservableProperty] private bool _aiAvailable;
+    [ObservableProperty] private bool _isAiMode;
+
+    partial void OnIsAiModeChanged(bool value)
+    {
+        if (!value) Ai.Cancel();   // leaving the mode ends a paid run nobody is waiting for
+    }
+
+    [RelayCommand] void ShowSearch() => IsAiMode = false;
+    [RelayCommand] void ShowAi() { if (AiAvailable) IsAiMode = true; }
+
+    /// <summary>
+    /// Asks the server once whether Ask AI is on (kept for the session by the client; a failed check is asked again the next time
+    /// the page opens), so a server that has it off, or one we cannot reach, simply shows no Ask AI.
+    /// </summary>
+    async Task CheckAiAsync()
+    {
+        try
+        {
+            var on = await main.Host.AiSearch.IsEnabledAsync();
+            Ui.Post(() => { AiAvailable = on == true; if (on != true) IsAiMode = false; });
+        }
+        catch (Exception e) { Log.Warn("ai status: " + e.Message); }
+    }
+
+    /// <summary>A result row for a station (Search and Ask AI show the same row).</summary>
+    public DirectoryItemViewModel MakeItem(DirectoryStation s)
+    {
+        var have = main.Host.Library.Current.Stations.Select(x => x.Url).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return new DirectoryItemViewModel(this, s) { IsAdded = have.Contains(s.PlayUrl) || have.Contains(s.Url) };
+    }
+
     /// <summary>The station data comes from the radio-browser.info community directory (mirrored by RadioPit); the page says so and links to it.</summary>
     [RelayCommand] Task OpenRadioBrowser() => main.OpenLinkAsync("https://www.radio-browser.info/");
     public ObservableCollection<DirectoryFacet> Tags { get; } = [];
@@ -85,6 +124,7 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
     public async Task EnsureLoadedAsync()
     {
         RefreshTargets();
+        _ = CheckAiAsync();
         if (_loaded) return;
         _loaded = true;
         Restore();        // synchronous, so a caller that sets its own filters right after (SearchTag) wins
@@ -419,7 +459,7 @@ public sealed partial class DiscoverViewModel(MainViewModel main) : ViewModelBas
     public Task PreviewAsync(DirectoryItemViewModel item) =>
         main.Host.Player.PlayAsync(new Station
         {
-            Id = "preview-" + item.Station.Stationuuid, Name = item.Name, Url = item.Station.PlayUrl, IconUrl = item.Station.Favicon,
+            Id = "preview-" + (item.Station.Stationuuid.Length > 0 ? item.Station.Stationuuid : item.Station.PlayUrl), Name = item.Name, Url = item.Station.PlayUrl, IconUrl = item.Station.Favicon,
             Codec = item.Station.Codec, Bitrate = item.Station.Bitrate > 0 ? item.Station.Bitrate : null,
         });
 

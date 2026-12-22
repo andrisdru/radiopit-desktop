@@ -28,6 +28,7 @@ public sealed class AppHost : IAsyncDisposable
     public IKeyStore KeyStore { get; }
     public RadioPitApi Api { get; }
     public DirectoryClient Directory { get; }
+    public AiSearchClient AiSearch { get; }
     public LibraryStore Library { get; }
     public RadioPitSocket Socket { get; }
     public IAudioSinkFactory Sinks { get; }
@@ -61,6 +62,7 @@ public sealed class AppHost : IAsyncDisposable
         var untrusted = Http.CreateUntrustedClient();
         Api = new RadioPitApi(apiHttp);
         Directory = new DirectoryClient(apiHttp);
+        AiSearch = new AiSearchClient(apiHttp);
         Library = new LibraryStore(Api);
         CoverArt = new CoverArtService(untrusted);
         History = new HistoryWriter(Api, CoverArt) { CoverArtEnabled = Settings.CoverArt };

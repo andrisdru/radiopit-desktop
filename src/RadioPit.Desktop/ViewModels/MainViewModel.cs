@@ -177,6 +177,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         ShowNowPlaying = false;
         ShowVisualizer = false;
+        if (value != Page.Discover) Discover.Ai.Cancel();   // a run nobody is waiting for must not keep costing money
         PageViewModel = value switch
         {
             Page.Discover => Discover,
@@ -240,6 +241,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         ShowVisualizer = false;
         await Host.SignOutAsync();
+        Discover.Ai.Reset();
         Playlists.Clear();
         Library.Rebuild(LibrarySnapshot.Empty);
         Devices.Clear();

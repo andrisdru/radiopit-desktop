@@ -73,6 +73,11 @@ public sealed partial class DirectoryItemViewModel(DiscoverViewModel owner, Dire
     public string Detail => string.Join(" · ", new[] { Station.Country, Ui.Quality(Station.Codec, Station.Bitrate > 0 ? Station.Bitrate : null, null) }.Where(x => !string.IsNullOrWhiteSpace(x)));
     public string Tags => string.Join(", ", (Station.Tags ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(4));
     public string Votes => Station.Votes > 0 ? $"♥ {Station.Votes:N0}" : "";
+    /// <summary>Ask AI only: the model's one-line reason. Untrusted, so the row shows it as plain text.</summary>
+    public string? Why => Station.AiWhy;
+    public bool HasWhy => !string.IsNullOrWhiteSpace(Station.AiWhy);
+    /// <summary>A stream the model found off-catalogue; the server has checked that it plays.</summary>
+    public bool FromWeb => Station.FromWeb;
     public string Initial => Name.Length > 0 ? Name[..1].ToUpperInvariant() : "?";
     [ObservableProperty] private bool _isAdded;
 
