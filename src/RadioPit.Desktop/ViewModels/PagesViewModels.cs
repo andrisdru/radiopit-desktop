@@ -54,6 +54,8 @@ public sealed partial class SignInViewModel(MainViewModel main) : ViewModelBase
             var err = await main.Host.SignInAsync(acc.ApiKey);
             if (err is not null) { Error = err; return; }
             await main.OnSignedInAsync();
+            // Only here: a brand-new account is asked what it likes. Signing in with an existing key never is.
+            _ = main.ShowTasteBuilderAsync();
         }
         catch (RadioPitApiException e) when (e.IsRateLimited) { Error = "Too many new accounts from your network right now. Try again in an hour."; }
         catch (Exception e) { Log.Error("generate", e); Error = "Couldn't create an account. Check your connection and try again."; }

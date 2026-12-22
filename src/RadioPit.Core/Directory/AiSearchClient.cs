@@ -72,7 +72,10 @@ public sealed class AiSearchClient(HttpClient apiHttp)
     bool? _enabled;
 
     /// <summary>Runs one search. Never throws for a failed run: that is an <see cref="AiFailed"/> event. Cancelling stops the call.</summary>
-    public async IAsyncEnumerable<AiEvent> AskAsync(string query, [EnumeratorCancellation] CancellationToken ct = default)
+    /// <param name="web">false keeps the search in the station catalogue; null leaves it to the server.</param>
+    /// <param name="max">How many picks to ask for; null leaves it to the server.</param>
+    public async IAsyncEnumerable<AiEvent> AskAsync(string query, [EnumeratorCancellation] CancellationToken ct = default,
+        bool? web = null, int? max = null)
     {
         query = (query ?? "").Trim();
         if (query.Length > MaxQuery) query = query[..MaxQuery];
@@ -85,7 +88,7 @@ public sealed class AiSearchClient(HttpClient apiHttp)
 
         using var req = new HttpRequestMessage(HttpMethod.Post, "api/ai-search")
         {
-            Content = JsonContent.Create(new { query, client = ClientName }, options: Json.Options),
+            Content = JsonContent.Create(new { query, client = ClientName, web, max }, options: Json.Options),   // nulls are left out
         };
         req.Headers.Accept.Clear();
         req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));

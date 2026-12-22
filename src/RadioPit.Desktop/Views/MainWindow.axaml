@@ -16,6 +16,8 @@
     <DataTemplate DataType="vm:HistoryViewModel"><v:HistoryView/></DataTemplate>
     <DataTemplate DataType="vm:DevicesViewModel"><v:DevicesView/></DataTemplate>
     <DataTemplate DataType="vm:SettingsViewModel"><v:SettingsView/></DataTemplate>
+    <!-- before the general dialog template: the first one that fits wins -->
+    <DataTemplate DataType="vm:TasteDialogViewModel"><v:TasteView/></DataTemplate>
     <DataTemplate DataType="vm:DialogViewModel"><v:DialogView/></DataTemplate>
   </Window.DataTemplates>
 

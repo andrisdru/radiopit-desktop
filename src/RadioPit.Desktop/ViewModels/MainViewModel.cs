@@ -310,6 +310,15 @@ public sealed partial class MainViewModel : ViewModelBase
         try { await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
     }
 
+    /// <summary>"What do you like to hear?", for a brand-new account (see <see cref="TasteDialogViewModel"/>).</summary>
+    public async Task ShowTasteBuilderAsync()
+    {
+        var d = new TasteDialogViewModel(this) { Title = "What do you like to hear?" };
+        Dialog = d;
+        _ = d.CheckAiAsync();
+        try { await d.Result.Task; } finally { if (Dialog == d) Dialog = null; }
+    }
+
     public async Task ShowKeyAsync(string key, string title, string message)
     {
         var d = new KeyDialogViewModel { Title = title, Message = message, Key = key, ConfirmText = "I've saved it", ShowCancel = false };

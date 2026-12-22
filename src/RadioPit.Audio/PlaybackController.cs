@@ -388,6 +388,22 @@ public sealed class PlaybackController : IDisposable
 
     public void SelectStation(Station s) { if (!IsActive) { _station = s; Raise(); } }
 
+    /// <summary>
+    /// A station that was started before it was saved now has its library entry: carry on under that identity, without
+    /// restarting the stream. Does nothing when something else is selected by now.
+    /// </summary>
+    public void Adopt(Station unsaved, Station saved)
+    {
+        if (_station?.Id != unsaved.Id || saved.Url != unsaved.Url) return;
+        _station = saved;
+        if (_settings.LastStationId == unsaved.Id) _settings.LastStationId = saved.Id;
+        var recent = _settings.RecentStations.IndexOf(unsaved.Id);
+        if (recent >= 0) _settings.RecentStations[recent] = saved.Id;
+        if (_settings.ProxyStations.Remove(unsaved.Id)) _settings.ProxyStations.Add(saved.Id);
+        _saveSettings();
+        Raise();
+    }
+
     void Raise() => Changed?.Invoke(Snapshot());
 
     public void Dispose()

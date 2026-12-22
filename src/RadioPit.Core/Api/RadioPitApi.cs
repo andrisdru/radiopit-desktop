@@ -162,8 +162,9 @@ public sealed class RadioPitApi(HttpClient http)
 }
 
 /// <summary>POST /api/stations body (docs ch. 2, 7).</summary>
+/// <param name="AutoAdded">Set only for stations the first-run genre picker adds; left out of every other request.</param>
 public sealed record NewStation(string Name, string Url, string? PlaylistId = null, string? IconUrl = null,
-    string? Codec = null, int? Bitrate = null, bool? Lossless = null);
+    string? Codec = null, int? Bitrate = null, bool? Lossless = null, bool? AutoAdded = null);
 
 /// <summary>Distinguishes "leave iconUrl out" from "send null".</summary>
 public readonly record struct IconChange(bool Change, string? Value)

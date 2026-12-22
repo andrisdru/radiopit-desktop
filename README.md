@@ -10,6 +10,8 @@ to write a real client; later versions were also checked against the RadioPit we
   (128+, 192+, 320+, lossless) filters, popular or A-Z order, endless scrolling, Browse view, remembered last search
   and **Ask AI**: describe what you want to hear in a sentence and get a few stations with a one-line reason each (the same
   feature as the web player and the Android app; shown only when the server has it on, and your sentence is sent to an AI service)
+- First run: right after the app creates a new account it asks **What do you like to hear?** Tap genres or (when Ask AI
+  is on) write it in your own words, which are sent to an AI service; the ticked stations become a playlist per genre
 - Optional "Play through RadioPit's proxy" (off by default), automatic reconnect when a stream drops, optional autoplay on start
 - **Bit-perfect** output: WASAPI exclusive at the stream's own rate and bit depth, no volume/EQ/resampling;
   a BIT-PERFECT badge only when the path really is bit-perfect

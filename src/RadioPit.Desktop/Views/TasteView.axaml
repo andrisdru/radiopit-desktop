@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:RadioPit.Desktop.ViewModels" xmlns:c="using:RadioPit.Desktop.Controls"
+             x:Class="RadioPit.Desktop.Views.TasteView" x:DataType="vm:TasteDialogViewModel">
+  <!-- "What do you like to hear?" The header and the buttons stay put; the stations scroll between them. -->
+  <Border Classes="card" Width="620" MaxHeight="780" Margin="20" Padding="24,20" BoxShadow="0 24 70 0 #60000000">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="h2" FontSize="20" Text="{Binding Title}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <Button Grid.Column="1" Classes="ghost round" Command="{Binding CancelCommand}" ToolTip.Tip="Skip" AutomationProperties.Name="Skip">
+          <PathIcon Data="{StaticResource IcClose}" Width="12" Height="12"/>
+        </Button>
+      </Grid>
+
+      <TextBlock Grid.Row="1" Classes="muted small" Text="{Binding Hint}" TextWrapping="Wrap" Margin="0,2,0,10"/>
+
+      <ItemsControl Grid.Row="2" ItemsSource="{Binding Chips}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:TasteChipViewModel">
+            <Button Classes="soft" Classes.on="{Binding IsPicked}" Padding="12,6" Margin="0,0,6,6" CornerRadius="15" FontSize="12.5"
+                    Content="{Binding Label}" Command="{Binding ToggleCommand}"/>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+        <TextBox Text="{Binding Text}" MaxLength="{Binding MaxLength}" IsReadOnly="{Binding !AiOn}" PlaceholderText="{Binding Placeholder}"
+                 AutomationProperties.Name="What you want to hear" VerticalContentAlignment="Center">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding FindCommand}"/>
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="1" Classes="accent" Content="Find" Margin="8,0,0,0" Command="{Binding FindCommand}"/>
+      </Grid>
+
+      <StackPanel Grid.Row="4" Spacing="4" Margin="0,8,0,0">
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}"/>
+        <TextBlock Classes="muted small" Text="{Binding Status}" TextWrapping="Wrap"
+                   IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+      </StackPanel>
+
+      <ScrollViewer Grid.Row="5" Margin="0,6,0,0" IsVisible="{Binding HasResults}">
+        <ItemsControl ItemsSource="{Binding Groups}" IsEnabled="{Binding !IsAdding}" Margin="0,0,14,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:TasteGroupViewModel">
+              <StackPanel Margin="0,0,0,10">
+                <CheckBox IsChecked="{Binding AllTicked}" AutomationProperties.Name="{Binding AllName}">
+                  <TextBlock Classes="h3" Text="{Binding Title}"/>
+                </CheckBox>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TasteRowViewModel">
+                      <Grid ColumnDefinitions="*,Auto">
+                        <!-- The whole row is the box's label, so a click anywhere on it ticks or unticks -->
+                        <CheckBox IsChecked="{Binding IsTicked}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  Padding="10,4,0,4" AutomationProperties.Name="{Binding AddName}">
+                          <Grid ColumnDefinitions="Auto,*">
+                            <Border Width="36" Height="36" CornerRadius="8" ClipToBounds="True" Background="{StaticResource RpAccent}">
+                              <Panel>
+                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="Bold" Foreground="#D0FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <Border Background="White" IsVisible="{Binding #fav.HasImage}"/>
+                                <c:RemoteImage x:Name="fav" Url="{Binding Favicon}" Stretch="Uniform" Margin="3" DecodeWidth="72"/>
+                              </Panel>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center" Spacing="1">
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                              <TextBlock Text="{Binding Detail}" Classes="muted small" TextTrimming="CharacterEllipsis"/>
+                              <!-- Ask AI only. The reason is the model's own text: plain TextBlock, never a link -->
+                              <TextBlock Text="{Binding Why}" IsVisible="{Binding HasWhy}" FontSize="12" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                          </Grid>
+                        </CheckBox>
+                        <Button Grid.Column="1" Classes="ghost round" Command="{Binding PreviewCommand}" VerticalAlignment="Center" ToolTip.Tip="Listen">
+                          <Panel>
+                            <PathIcon Data="{StaticResource IcPlay}" Width="14" Height="14" IsVisible="{Binding !IsPreviewing}"/>
+                            <PathIcon Data="{StaticResource IcStop}" Width="14" Height="14" IsVisible="{Binding IsPreviewing}"/>
+                          </Panel>
+                        </Button>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+        <Button Classes="soft" Content="Skip" Command="{Binding CancelCommand}"/>
+        <Button Classes="accent" Content="{Binding AddText}" Command="{Binding AddCommand}" IsVisible="{Binding HasResults}"/>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>
