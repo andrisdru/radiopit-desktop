@@ -73,10 +73,15 @@
           </StackPanel>
 
           <!-- connection status -->
-          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="8,10,0,0">
-            <Ellipse Width="8" Height="8" Fill="{Binding IsConnected, Converter={x:Static v:Conv.ConnectedBrush}}"/>
-            <TextBlock Text="{Binding ConnectionText}" Classes="faint small"/>
-          </StackPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="8,10,0,0">
+            <Button DockPanel.Dock="Right" Classes="ghost" Padding="6,2" Command="{Binding Feedback.OpenFromMenuCommand}">
+              <TextBlock Text="Send feedback" Classes="muted small"/>
+            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Ellipse Width="8" Height="8" Fill="{Binding IsConnected, Converter={x:Static v:Conv.ConnectedBrush}}"/>
+              <TextBlock Text="{Binding ConnectionText}" Classes="faint small" VerticalAlignment="Center"/>
+            </StackPanel>
+          </DockPanel>
 
           <!-- update available -->
           <Border DockPanel.Dock="Bottom" IsVisible="{Binding ShowUpdateCard}" Classes="card" Padding="12" Margin="0,10,0,0">
@@ -146,6 +151,9 @@
       <!-- Player bar -->
       <v:PlayerBar Grid.Row="1" Grid.ColumnSpan="2" DataContext="{Binding Player}"/>
     </Grid>
+
+    <!-- Feedback card: over the page, above the player bar, under everything that takes the whole window -->
+    <v:FeedbackView DataContext="{Binding Feedback}" IsVisible="{Binding IsOpen}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,24,116"/>
 
     <!-- Full-screen visualizer (above the shell, below toasts and dialogs) -->
     <v:VisualizerOverlay DataContext="{Binding Player}" IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowVisualizer}"/>

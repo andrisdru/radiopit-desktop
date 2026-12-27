@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using RadioPit.Core.Feedback;
 using RadioPit.Core.Models;
 
 namespace RadioPit.Core.Api;
@@ -127,6 +128,18 @@ public sealed class RadioPitApi(HttpClient http)
     public Task ClearHistoryAsync(CancellationToken ct = default) =>
         Send<JsonElement>(HttpMethod.Delete, "api/history", null, ct);
 
+    // ---------- feedback to the makers of RadioPit (this app's own; not part of the client docs) ----------
+
+    public Task<FeedbackPrompt> GetFeedbackPromptAsync(CancellationToken ct = default) =>
+        Send<FeedbackPrompt>(HttpMethod.Get, "api/feedback/prompt?app=desktop", null, ct);
+
+    /// <param name="answer">"shown" when the card appears, "never" for "Don't ask again".</param>
+    public Task AnswerFeedbackPromptAsync(string answer, CancellationToken ct = default) =>
+        Send<JsonElement>(HttpMethod.Post, "api/feedback/prompt", new { answer }, ct);
+
+    public Task SendFeedbackAsync(string text, string? email, string via, CancellationToken ct = default) =>
+        Send<JsonElement>(HttpMethod.Post, "api/feedback", new { text, email, app = "desktop", version = ClientInfo.Version, via }, ct);
+
     // ---------- plumbing ----------
 
     static string Esc(string s) => Uri.EscapeDataString(s);
@@ -143,7 +156,7 @@ public sealed class RadioPitApi(HttpClient http)
         }
         using var resp = await Http.SendAsync(req, ct).ConfigureAwait(false);
         await EnsureOk(resp, ct).ConfigureAwait(false);
-        if (typeof(T) == typeof(JsonElement) && resp.Content.Headers.ContentLength == 0) return default!;
+        if (typeof(T) == typeof(JsonElement) && (resp.StatusCode == HttpStatusCode.NoContent || resp.Content.Headers.ContentLength == 0)) return default!;
         return (await resp.Content.ReadFromJsonAsync<T>(Json.Options, ct).ConfigureAwait(false))!;
     }
 

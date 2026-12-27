@@ -21,6 +21,8 @@ to write a real client; later versions were also checked against the RadioPit we
 - 10-band EQ with the web player's bands and presets; smooth visualizer (shared spectrum, 16-bar mini view) and a full-screen overlay (bars, mirror, circle, waveform, line; press `F`)
 - Light / dark theme, shared with the web player through the account settings
 - Sleep timer, keyboard shortcuts (press `?` or F1), station logo lookup, M3U export
+- **Send feedback** straight from the app. People who have used RadioPit for a while may be asked once or twice, in a small card that
+  does not stop the music; "Don't ask again" is final on all their devices
 - Tray: close/minimise to tray, tray menu, start with Windows, media keys (SMTC)
 
 See [PLAN.md](PLAN.md) for the design.

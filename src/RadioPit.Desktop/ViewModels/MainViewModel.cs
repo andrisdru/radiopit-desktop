@@ -19,6 +19,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public DevicesViewModel Devices { get; }
     public SettingsViewModel Settings { get; }
     public SignInViewModel SignIn { get; }
+    public FeedbackViewModel Feedback { get; }
     public ObservableCollection<PlaylistItemViewModel> Playlists { get; } = [];
 
     [ObservableProperty] private bool _isStarting = true;
@@ -139,6 +140,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Devices = new DevicesViewModel(this);
         Settings = new SettingsViewModel(this);
         SignIn = new SignInViewModel(this);
+        Feedback = new FeedbackViewModel(this);
         PageViewModel = Library;
 
         host.Library.Changed += s => Ui.Post(() => { RebuildPlaylists(s); Library.Rebuild(s); Player.Refresh(); });
@@ -159,6 +161,7 @@ public sealed partial class MainViewModel : ViewModelBase
         catch (Exception e) { Log.Error("init", e); }
         finally { IsStarting = false; }
         _ = UpdateLoopAsync();
+        _ = Feedback.RunAsync();
     }
 
     void UpdateConnection(SocketStatus s)
@@ -242,6 +245,7 @@ public sealed partial class MainViewModel : ViewModelBase
         ShowVisualizer = false;
         await Host.SignOutAsync();
         Discover.Ai.Reset();
+        Feedback.OnSignedOut();
         Playlists.Clear();
         Library.Rebuild(LibrarySnapshot.Empty);
         Devices.Clear();

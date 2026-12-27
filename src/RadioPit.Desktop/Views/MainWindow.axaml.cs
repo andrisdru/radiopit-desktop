@@ -19,6 +19,7 @@ public partial class MainWindow : Window
                 vm.SetClipboard = async text => { if (Clipboard is { } cb) await cb.SetTextAsync(text); };
                 vm.OpenUri = async uri => { await Launcher.LaunchUriAsync(uri); };
                 vm.ToggleFullScreenAction = ToggleFullScreen;
+                vm.Feedback.IsWindowVisible = () => IsVisible && WindowState != WindowState.Minimized;
                 vm.SaveTextFile = async (name, content) =>
                 {
                     var file = await StorageProvider.SaveFilePickerAsync(new Avalonia.Platform.Storage.FilePickerSaveOptions
@@ -74,12 +75,14 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel vm || !vm.IsSignedIn) return;
         var focused = FocusManager?.GetFocusedElement();
-        var typing = focused is TextBox;
+        // The feedback card keeps its keys: Space on its Send button must not stop the radio.
+        var typing = focused is TextBox || (focused as Avalonia.Visual)?.FindAncestorOfType<FeedbackView>() is not null;
 
         if (e.Key == Key.Escape)
         {
             if (vm.Dialog is not null) { vm.Dialog.Cancel(); e.Handled = true; }
             else if (vm.ShowVisualizer) { vm.CloseVisualizer(); e.Handled = true; }
+            else if (vm.Feedback.IsOpen) { vm.Feedback.Close(); e.Handled = true; }
             else if (WindowState == WindowState.FullScreen) { ToggleFullScreen(); e.Handled = true; }
             else if (vm.ShowNowPlaying) { vm.ShowNowPlaying = false; e.Handled = true; }
             else if (typing && focused is TextBox { Classes: var cls } tb && cls.Contains("search"))
