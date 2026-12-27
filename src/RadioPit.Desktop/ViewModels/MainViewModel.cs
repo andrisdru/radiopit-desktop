@@ -28,7 +28,7 @@ public sealed partial class MainViewModel : ViewModelBase
     [ObservableProperty] private ViewModelBase? _pageViewModel;
     [ObservableProperty] private DialogViewModel? _dialog;
     [ObservableProperty] private string? _toast;
-    [ObservableProperty] private bool _showNowPlaying;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMiniVisualizer))] private bool _showNowPlaying;
     [ObservableProperty] private string _connectionText = "Offline";
     [ObservableProperty] private bool _isConnected;
     [ObservableProperty] private string _selectedPlaylistKey = "*";
@@ -100,7 +100,9 @@ public sealed partial class MainViewModel : ViewModelBase
 
     // ---------------------------------------------------- full-screen visualizer (the web's #viz-overlay)
 
-    [ObservableProperty] private bool _showVisualizer;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMiniVisualizer))] private bool _showVisualizer;
+    /// <summary>The small bars in the player bar rest while a big visualizer is open: Now Playing or the full-screen one.</summary>
+    public bool ShowMiniVisualizer => !ShowNowPlaying && !ShowVisualizer;
     bool _fullScreenFromViz;
     [RelayCommand] void OpenVisualizer() { ShowNowPlaying = false; ShowVisualizer = true; }
     [RelayCommand] public void CloseVisualizer() => ShowVisualizer = false;
