@@ -214,9 +214,18 @@ public sealed partial class MainViewModel : ViewModelBase
     }
     [RelayCommand] void ToggleNowPlaying() => ShowNowPlaying = !ShowNowPlaying;
 
+    /// <summary>The next start opens on this row (on this computer only).</summary>
+    void RememberPlaylist(string key)
+    {
+        if (Host.Settings.SelectedPlaylist == key) return;
+        Host.Settings.SelectedPlaylist = key;
+        Host.SaveSettings();
+    }
+
     public void SelectPlaylist(string key)
     {
         SelectedPlaylistKey = key;
+        RememberPlaylist(key);
         foreach (var p in Playlists) p.IsSelected = p.Key == key;
         Page = Page.Library;
         Library.Rebuild(Host.Library.Current);
@@ -228,7 +237,8 @@ public sealed partial class MainViewModel : ViewModelBase
         Playlists.Add(new PlaylistItemViewModel(this, null, s.Stations.Count, isAll: true));
         foreach (var g in s.Groups())
             Playlists.Add(new PlaylistItemViewModel(this, g.Playlist, g.Stations.Count));
-        if (Playlists.All(p => p.Key != SelectedPlaylistKey)) SelectedPlaylistKey = "*";
+        SelectedPlaylistKey = s.RowToShow(Host.Settings.SelectedPlaylist);
+        if (s.IsLoaded) RememberPlaylist(SelectedPlaylistKey); // deleted meanwhile; a library that is not here yet cannot say so
         foreach (var p in Playlists) p.IsSelected = p.Key == SelectedPlaylistKey;
     }
 
@@ -249,6 +259,7 @@ public sealed partial class MainViewModel : ViewModelBase
         Discover.Ai.Reset();
         Feedback.OnSignedOut();
         Playlists.Clear();
+        SelectedPlaylistKey = "*";
         Library.Rebuild(LibrarySnapshot.Empty);
         Devices.Clear();
         Player.Refresh();

@@ -98,7 +98,7 @@ public sealed class AppHost : IAsyncDisposable
         {
             var v = await Api.ValidateAsync();
             if (!v.Valid || v.UserId is null) { _key = previous; return "This key was not accepted. Check that you copied all of it."; }
-            if (Settings.UserId != v.UserId) { Settings.UserId = v.UserId; Settings.ProxyStations.Clear(); Settings.RecentStations.Clear(); Settings.LastStationId = null; SaveSettings(); }
+            if (Settings.UserId != v.UserId) { Settings.UserId = v.UserId; Settings.ProxyStations.Clear(); Settings.RecentStations.Clear(); Settings.LastStationId = null; Settings.SelectedPlaylist = "*"; SaveSettings(); }
             PlaylistToken = v.PlaylistToken;
             if (persist) KeyStore.Save(key);
             await StartSessionAsync();
@@ -179,7 +179,7 @@ public sealed class AppHost : IAsyncDisposable
         _key = null;
         PlaylistToken = null;
         Library.Clear();
-        Settings.UserId = null; Settings.LastStationId = null; Settings.RecentStations.Clear(); Settings.ProxyStations.Clear();
+        Settings.UserId = null; Settings.LastStationId = null; Settings.SelectedPlaylist = "*"; Settings.RecentStations.Clear(); Settings.ProxyStations.Clear();
         SaveSettings();
     }
 

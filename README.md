@@ -6,6 +6,7 @@ to write a real client; later versions were also checked against the RadioPit we
 
 - Library with playlists, live sync over WebSocket, sharing/import, drag-and-drop ordering, station info (ⓘ), and
   "Copy M3U link" - the account-wide playlist URL for VLC, Kodi or foobar2000 (library menu and playlist menu)
+- Opens on the playlist you had open last time (remembered on this computer only; all stations if it no longer exists)
 - Discover (RadioPit directory) searches like the web and Android: debounced, genre / country / language / quality
   (128+, 192+, 320+, lossless) filters, popular or A-Z order, endless scrolling, Browse view, remembered last search
   and **Ask AI**: describe what you want to hear in a sentence and get a few stations with a one-line reason each (the same

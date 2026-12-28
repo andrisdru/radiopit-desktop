@@ -9,6 +9,8 @@ public sealed class AppSettings
     public string DeviceId { get; set; } = RemoteValidation.NewDeviceId();
     public string? UserId { get; set; }
     public string? LastStationId { get; set; }
+    /// <summary>The sidebar row shown last ("*" = all stations, "-" = Uncategorized, otherwise a playlist id); the app opens on it.</summary>
+    public string SelectedPlaylist { get; set; } = "*";
     public int Volume { get; set; } = 80;
     public bool BitPerfect { get; set; }
     public string? OutputDeviceId { get; set; }

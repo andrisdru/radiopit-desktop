@@ -15,6 +15,14 @@ public sealed record LibrarySnapshot(IReadOnlyList<Playlist> Playlists, IReadOnl
 {
     public static readonly LibrarySnapshot Empty = new([], []);
 
+    /// <summary>The server has sent this library. Before that a missing playlist means "not here yet", not "deleted":
+    /// a socket update can arrive ahead of the first load, and offline there is no load at all.</summary>
+    public bool IsLoaded { get; init; }
+
+    /// <summary>The sidebar row to show ("*" = all stations, "-" = Uncategorized, otherwise a playlist id):
+    /// <paramref name="key"/> if it is here, otherwise all stations, so a missing playlist hides nothing.</summary>
+    public string RowToShow(string key) => Groups().Any(g => (g.Id ?? "-") == key) ? key : "*";
+
     /// <summary>docs ch. 2 "Reading": group by playlistId; null/unknown → Uncategorized; sort by order.</summary>
     public IReadOnlyList<PlaylistGroup> Groups()
     {
@@ -50,8 +58,11 @@ public sealed record LibrarySnapshot(IReadOnlyList<Playlist> Playlists, IReadOnl
                     return p is null ? this : this with { Playlists = Playlists.Where(x => x.Id != p.Id).Append(p).ToList() };
                 case "PLAYLIST_DELETED":
                     var pid = payload.GetProperty("id").GetString();
-                    return new LibrarySnapshot(Playlists.Where(x => x.Id != pid).ToList(),
-                        Stations.Select(x => x.PlaylistId == pid ? x with { PlaylistId = null } : x).ToList());
+                    return this with
+                    {
+                        Playlists = Playlists.Where(x => x.Id != pid).ToList(),
+                        Stations = Stations.Select(x => x.PlaylistId == pid ? x with { PlaylistId = null } : x).ToList(),
+                    };
                 case "PLAYLISTS_REORDERED":
                     var po = payload.Deserialize<List<OrderItem>>(Json.Options)!.ToDictionary(o => o.Id, o => o.Order);
                     return this with { Playlists = Playlists.Select(x => po.TryGetValue(x.Id, out var o) ? x with { Order = o } : x).ToList() };
@@ -80,7 +91,7 @@ public sealed class LibraryStore(RadioPitApi api)
         var pl = api.GetPlaylistsAsync(ct);
         var st = api.GetStationsAsync(ct);
         await Task.WhenAll(pl, st).ConfigureAwait(false);
-        Set(new LibrarySnapshot(pl.Result, st.Result));
+        Set(new LibrarySnapshot(pl.Result, st.Result) { IsLoaded = true });
     }
 
     public void ApplyUpdate(string type, JsonElement payload)

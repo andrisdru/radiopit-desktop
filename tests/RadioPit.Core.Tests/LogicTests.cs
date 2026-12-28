@@ -90,6 +90,38 @@ public class LibraryTests
         Assert.Equal(["s2", "s1"], snap.Groups()[0].Stations.Select(s => s.Id));
     }
 
+    static readonly LibrarySnapshot Loaded = new([P("a", 0)], [S("s1", "a", 0), S("s2", null, 1)]) { IsLoaded = true };
+
+    [Theory]
+    [InlineData("*", "*")]
+    [InlineData("a", "a")]
+    [InlineData("-", "-")]
+    [InlineData("gone", "*")]
+    public void Opens_on_the_remembered_row_while_it_exists(string remembered, string shown) => Assert.Equal(shown, Loaded.RowToShow(remembered));
+
+    [Fact]
+    public void Before_the_first_load_nothing_is_hidden_and_nothing_counts_as_deleted()
+    {
+        // A live update that arrives ahead of the first load: its station shows, and the library still is not "loaded".
+        var early = LibrarySnapshot.Empty.Apply("STATION_ADDED", J("""{"_id":"s9","name":"n","url":"https://u","order":1}"""));
+        Assert.Equal("*", early.RowToShow("a"));
+        Assert.False(early.IsLoaded);
+    }
+
+    [Theory]
+    [InlineData("STATION_DELETED", "s1")]
+    [InlineData("PLAYLIST_DELETED", "a")]
+    public void A_loaded_library_stays_loaded_through_live_updates(string type, string id) =>
+        Assert.True(Loaded.Apply(type, J($$"""{"id":"{{id}}"}""")).IsLoaded);
+
+    [Fact]
+    public void Deleting_the_playlist_on_show_goes_back_to_all_stations() =>
+        Assert.Equal("*", Loaded.Apply("PLAYLIST_DELETED", J("""{"id":"a"}""")).RowToShow("a"));
+
+    [Fact]
+    public void Uncategorized_goes_back_to_all_stations_once_it_is_empty() =>
+        Assert.Equal("*", Loaded.Apply("STATION_DELETED", J("""{"id":"s2"}""")).RowToShow("-"));
+
     [Fact] public void Unknown_type_is_ignored() => Assert.Same(LibrarySnapshot.Empty, LibrarySnapshot.Empty.Apply("SOMETHING_NEW", J("{}")));
 }
 
